@@ -23,6 +23,7 @@ from server.db import Vakalar
 from server.kanal import KANALLAR, Kanallar
 from server.models import BinaOlayi, Binalar, Dugumler, DurumIstek, KameraKaresi, KanalIstek, SenaryoIstek, Mesaj, MesajIstek, Olay, Paket, Siginaklar, Sinyal, Taslak
 from server.sources.mock import MockKaynak
+from server.sources.sim import SimKaynak
 
 KOK = Path(__file__).resolve().parent.parent
 SENARYO_DIZINI = KOK / "scenarios"
@@ -31,7 +32,7 @@ BIRLESTIRME_SURESI = 3.0
 RAPOR_ARALIGI = 60
 RAPOR_PENCERESI_DK = 10
 SON_YAYIN_SAYISI = 300
-KAYNAKLAR = {"mock": MockKaynak}
+KAYNAKLAR = {"mock": MockKaynak, "sim": SimKaynak}
 
 log = logging.getLogger("afet")
 

@@ -11,10 +11,11 @@ from server.sources.base import Kaynak
 
 DUGUMLER = ["d1", "d2", "d3", "d4", "d5", "d6"]
 HAZIR_MESAJLAR = ["Enkaz altindayim", "Yarali var", "Guvendeyim"]
-# Enerji modeli. Kapasite ve dusuk guc akimi 12 Ekim planindaki ornekten (2000 mAh, 5 mA ~ 400 saat);
-# acil mod akimi tahmin. EEE'nin guc butcesi gelince bu degerler degisecek.
+# Enerji modeli: EEE guc butcesi (ESP32 datasheet v5.3: iletim 130 mA, alim 97 mA, hafif uyku 0,8 mA).
+# Dusuk guc: zamanin %1'i iletim, %10'u dinleme, kalani hafif uyku -> 11,7 mA, 2000 mAh ile ~171 saat.
+# Acil: surekli dinleme -> 97 mA, ~21 saat. Hesap mesh/mesh_sim.py guc_senaryolari().
 KAPASITE_MAH = 2000
-AKIM_MA = {"dusuk_guc": 5, "acil": 20}
+AKIM_MA = {"dusuk_guc": 11.7, "acil": 97}
 OLCUM_ARALIGI_SN = {"dusuk_guc": 5, "acil": 1}
 ACIL_SURE_SN = 120
 # Gercek pil omru yuzlerce saat; demoda gorunsun diye simulasyon saati hizlandirilir (1 sn = 2 dk).

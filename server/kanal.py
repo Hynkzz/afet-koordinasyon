@@ -8,11 +8,17 @@ from server.models import Paket
 log = logging.getLogger("afet")
 
 # Sirayla denenir: once kisa menzilli ve ucuz olan, en son uydu.
-# Sinirlar simulasyon degeri; BLE icin EEE'nin baglanti butcesiyle guncellenecek.
+# Sinirlar EEE kanal butcesinden (mesh/kanal_butcesi.py, olcumler/eee-kanal-*.md):
+# - BLE mesh: segmentli mesaj en cok 32 segment x 12 bayt = 384 bayt, 4 bayt TransMIC disinda 380.
+#   Menzil %95 alimla engelsiz ~181 m, 5 dB engelde ~114 m (ESP32 +9 dBm, -94 dBm).
+# - LoRa 868 MHz, SF8, 125 kHz: 222 bayt 615 ms surer; %1 gorev cevriminde (KET, 868,0-868,6 MHz)
+#   kanal sonra ~61 sn susar, dakikada bir mesaj. Menzil 20 dB enkaz kaybinda ~2,3 km.
+#   SF12'de (en uzun menzil) ancak ~51 bayt sigar: bunun icin mesh/kisa_sos.py 38 baytlik bicim.
+# - Uydu: Iridium SBD, gonderilen mesaj basina 340 bayt.
 KANALLAR = {
-    "BLE": 380,    # BLE mesh, segmentli erisim mesaji (yaklasik)
-    "LoRa": 200,   # gorev tanimi: ~200 bayt
-    "Uydu": 340,   # Iridium SBD, gonderilen mesaj basina 340 bayt
+    "BLE": 380,
+    "LoRa": 222,
+    "Uydu": 340,
 }
 
 

@@ -305,16 +305,36 @@ Sahte veri üreticisinde her düğümün pili zamanla azalır. İki mod var:
 
 | Mod | Akım | Ölçüm aralığı | Bu akımla 2000 mAh pil |
 |---|---|---|---|
-| Düşük güç | 5 mA | 5 sn | 400 saat |
-| Acil | 20 mA | 1 sn | 100 saat |
+| Düşük güç | 11,7 mA | 5 sn | 171 saat |
+| Acil | 97 mA | 1 sn | 21 saat |
 
 Kamera ya da mikrofon olayı gelince (kaynaktan ya da `POST /api/olay` ile)
 tüm düğümler, bir düğümden SOS gelince o düğüm 2 dakika acil moda geçer.
 Pili biten düğüm susar. Sinyal panelinde pil yüzdesi ve acil moddaki düğümler
 görünür. Demoda görünsün diye simülasyon saati hızlandırılmıştır: 1 sn = 2 dk
-(`AFET_ENERJI_HIZ`). 2000 mAh ve 5 mA 12 Ekim planındaki örnekten, 20 mA
-tahmin; EEE'nin güç bütçesi gelince `server/sources/mock.py` güncellenecek.
-Pil ömrü sütunu bu varsayımlardan hesaplandı, ölçüm değil.
+(`AFET_ENERJI_HIZ`). Akımlar EEE güç bütçesinden (ESP32 datasheet v5.3):
+düşük güçte zamanın %1'i iletim (130 mA), %10'u dinleme (97 mA), kalanı hafif
+uyku (0,8 mA); acilde sürekli dinleme. Pil ömrü hesaptır, ölçüm değil.
+
+## Mesh simülatörü kaynağı (EEE)
+
+`AFET_KAYNAK=sim` ile sahte veri yerine BLE mesh simülatörü (`mesh/`) çalışır.
+`data/dugumler.geojson`'daki düğümlerden merkeze SOS ve hazır mesajlar gider:
+log-mesafe yol kaybı ve gölgeleme, TTL, rastgele gecikmeli yeniden yayın,
+sayaç tabanlı bastırma (yayın sırası gelene kadar 3 kopya duyan yaymaz),
+çarpışma ve ACK. Merkeze ulaşan paketler sunucunun PSK'siyla şifrelidir,
+sunucu kendi çözer; düğümlerin RSSI, paket alım oranı, pil ve modu sinyal
+olarak gelir. Ayarlar: `AFET_SIM_ARALIK` (mesajlar arası sn, 10),
+`AFET_SIM_MESAJ` (tur başına mesaj, 30), `AFET_SIM_ENGEL_DB` (5).
+
+`data/dugumler.geojson` `mesh/yerlesim.py` ile üretildi: sığınaklar ve merkez
+en kısa ağaçla bağlanır, kenarlara en çok 57 m arayla aktarıcı ESP32 konur
+(5 dB engel kaybında %95 tek atlama alımı için menzil 114 m'nin yarısı; her
+düğüm iki komşusunu duyar). Sığınaklar değişince yeniden üretilir:
+
+```
+python mesh/yerlesim.py --siginaklar data/siginaklar.geojson --mevcut data/dugumler.geojson --cikti data/dugumler.geojson
+```
 
 ## Senaryo oynatıcı
 
