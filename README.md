@@ -40,7 +40,7 @@ veri gösterilir.
 
 | Argüman | Varsayılan | Açıklama |
 |---|---|---|
-| `--kaynak` | `AFET_KAYNAK` ortam değişkeni, o da yoksa `yok` | `mock` veya `yok` |
+| `--kaynak` | `AFET_KAYNAK` ortam değişkeni, o da yoksa `yok` | `mock`, `sim` (mesh simülatörü) veya `yok` |
 | `--host` | `127.0.0.1` | Başka cihazlardan erişim için `0.0.0.0` |
 | `--port` | `8000` | |
 
@@ -53,7 +53,7 @@ Testler:
 ## Mimari
 
 ```
- Yapay zekâ (EEE)        Mesh simülatörü (EEE)      Sığınak verisi (İnşaat)
+ Yapay zekâ (Bilgisayar) Mesh simülatörü (EEE)      Sığınak verisi (İnşaat)
  YOLO, vuruş tespiti     BLE düğümleri, RSSI        GeoJSON
         |                        |                          |
  POST /api/olay           paket, sinyal          data/siginaklar.geojson
