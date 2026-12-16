@@ -154,7 +154,9 @@ class Portal:
     async def cagri(self, cihaz: str, durum: str) -> tuple[dict, bool]:
         simdi = self.saat()
         onceki = self.son_cagri.get(cihaz)
-        if onceki and simdi - onceki[0] <= BIRLESTIRME_SN and onceki[1] in self.kayitlar:
+        # Kurtarildi denmis kayda eklenen cagri kuyrukta gorunmez; yeni kayit acilir.
+        if (onceki and simdi - onceki[0] <= BIRLESTIRME_SN and onceki[1] in self.kayitlar
+                and self.durum(onceki[1]) != "kurtarildi"):
             kayit = self.kayitlar[onceki[1]]
             kayit["adet"] += 1
             kayit["guncellendi"] = datetime.now().astimezone().isoformat()

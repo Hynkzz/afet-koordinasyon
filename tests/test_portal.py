@@ -104,6 +104,16 @@ def test_10_dakika_icinde_ikinci_cagri_ayni_kaydi_gunceller(ortam):
     assert k["guncellendi"] is not None
 
 
+def test_kurtarilan_kayittan_sonra_yeni_cagri_yeni_kayit_acar(ortam):
+    istemci, nesne, saat = ortam
+    ilk = cagri(istemci)
+    istemci.post(f"/api/vaka/{ilk}/durum", json={"durum": "kurtarildi"})
+    saat.an += 60
+    ikinci = cagri(istemci)
+    assert ikinci != ilk
+    assert ikinci in [v["id"] for v in istemci.get("/api/kuyruk").json()["kuyruk"]]
+
+
 def test_guncellemede_son_durum_gecerli(ortam):
     istemci, nesne, _ = ortam
     kod = cagri(istemci, "enkaz")
