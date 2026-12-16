@@ -136,6 +136,9 @@ requestAnimationFrame(kameraCiz);
 // Karolar data/tiles/yozgat.pmtiles dosyasindan gelir; internet gerekmez.
 const BOLGE = L.latLngBounds([39.75, 34.72], [39.87, 34.9]);
 const harita = L.map("harita", { maxBounds: BOLGE.pad(0.1), minZoom: 12, maxZoom: 18 }).setView([39.818, 34.808], 14);
+// Ayni noktada ust uste gelirler: siginak < dugum (gecit karesi gorunsun) < mesaj (SOS ortulmesin).
+harita.createPane("dugumler").style.zIndex = 450;
+harita.createPane("mesajlar").style.zIndex = 460;
 protomapsL.leafletLayer({
   url: "/karolar/yozgat.pmtiles",
   flavor: "dark",
@@ -186,8 +189,9 @@ const KareIsaret = L.CircleMarker.extend({
   },
 });
 
+
 function dugumIsareti(lat, lon, p) {
-  const stil = { color: renk.panel, weight: 2, fillColor: renk.notr, fillOpacity: 1 };
+  const stil = { color: renk.panel, weight: 2, fillColor: renk.notr, fillOpacity: 1, pane: "dugumler" };
   if (p.rol === "merkez") {
     return new KareIsaret([lat, lon], { ...stil, radius: 9 })
       .bindPopup(popup([["Koordinasyon merkezi"], [null, "LoRa ve BLE ağ geçidi"]]));
@@ -342,7 +346,7 @@ function haritayaMesaj(m, zaman) {
   const sos = m.tur === "SOS";
   L.circleMarker([m.gps.lat, m.gps.lon], {
     radius: sos ? 8 : 6, color: sos ? renk.kritik : renk["yazi-2"], weight: 2,
-    fillColor: sos ? renk.kritik : renk.panel, fillOpacity: sos ? 0.9 : 0.8,
+    fillColor: sos ? renk.kritik : renk.panel, fillOpacity: sos ? 0.9 : 0.8, pane: "mesajlar",
   })
     .bindPopup(popup([[sos ? "SOS" : "Mesaj"], [null, m.yuk], [null, m.kaynak + ", " + saatYaz(zaman)]]))
     .addTo(katman.mesaj);
@@ -496,7 +500,7 @@ function portalAl(k) {
     portalNoktalari.get(k.kod)?.remove();
     const nokta = L.circleMarker([k.gps.lat, k.gps.lon], {
       radius: sos ? 8 : 6, color: sos ? renk.kritik : renk["yazi-2"], weight: 2,
-      fillColor: sos ? renk.kritik : renk.panel, fillOpacity: sos ? 0.9 : 0.8,
+      fillColor: sos ? renk.kritik : renk.panel, fillOpacity: sos ? 0.9 : 0.8, pane: "mesajlar",
     })
       .bindPopup(popup([["Portal " + k.kod], [null, ozet], [null, "Konum: erişim noktası"]]))
       .addTo(katman.mesaj);
