@@ -307,7 +307,12 @@ kamera ve günlük referans bu sorunları hafifletir ama gölge ve ışık kalı
 
 Haritanın sağ üstündeki katman düğmesiyle açılıp kapanır: sığınaklar, mesajlar
 ve SOS, açık vakaların ısı haritası (öncelik 1 en ağır), düğümler (renk son
-RSSI'ya göre), kapsama alanları (düğüm menzili), kamera ve mikrofon.
+RSSI'ya göre; büyük kare merkez, küçük kare toplanma alanındaki LoRa ağ geçidi,
+daire aktarıcı), kapsama alanları (düğüm menzili), kamera ve mikrofon.
+Mesh simülatörü çalışırken (`AFET_KAYNAK=sim`) merkeze ulaşan her paketin
+geçtiği yol 8 saniye çizilir: BLE atlamaları düz, geçitten merkeze LoRa
+atlaması kesikli çizgi; SOS kırmızı, diğer mesajlar gri. Yol simülatörün
+kaydından gelir, yalnız sunucu paketi çözebildiyse gösterilir.
 Düğüm ve sensör konumları `data/dugumler.geojson` dosyasından gelir
 (biçim: `shared/dugum.schema.json`); şu anki konumlar ve 80 m menzil tahmin.
 Kamera ve mikrofon olayları sensörün konumunda, GPS'siz SOS onu gönderen
