@@ -445,11 +445,12 @@ def akis_uret(dugum_sayisi=30, sos_sayisi=50, alan_m=600.0, engel_db=0.0, anahta
 
 
 LORA_SF = 8                       # server/kanal.py: 222 bayt SF8'de 615 ms
-# Geçitler 869,40-869,65 MHz alt bandında (ERC/REC 70-03 g3: 500 mW e.r.p., %10 görev çevrimi, tek kanal).
+# Geçitler 869,40-869,65 MHz alt bandında (BTK frekans tahsisinden muaf cihaz ölçütleri Tablo 1 satır 21:
+# 500 mW e.r.p., %10 görev çevrimi ya da LBT+AFA, tek kanal).
 # 868,0-868,6 MHz'teki %1'de 180 baytlık paketten sonra geçit ~60 sn susuyor; 29 geçitli yerleşimde
 # kuyruk dakikalarca birikti (scripts/mesh_lora_olc.py).
 LORA_GOREV_CEVRIMI = 0.10
-LORA_TX_DBM = 27.0
+LORA_TX_DBM = 20.0                # bant 500 mW'a izin verir ama SX1276 PA_BOOST en çok 20 dBm
 LORA_KANAL = 1
 LORA_BEKLEME_S = 1.0              # göndermeden önce rastgele bekleme (en çok, sn)
 

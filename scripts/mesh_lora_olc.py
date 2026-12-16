@@ -18,7 +18,7 @@ import mesh_sim as m  # noqa: E402
 import yerlesim as y  # noqa: E402
 
 YUKLER = ((30, 10.0), (150, 2.0))   # (mesaj, aralık sn): sunucudaki sim kaynağının akışı ve yoğun akış
-BANTLAR = (("868,0-868,6 MHz, %1, 25 mW, 3 kanal", 0.01, 14.0, 3), ("869,4-869,65 MHz, %10, 500 mW, 1 kanal", 0.10, 27.0, 1))
+BANTLAR = (("868,0-868,6 MHz, %1, 25 mW, 3 kanal", 0.01, 14.0, 3), ("869,4-869,65 MHz, %10, 100 mW, 1 kanal", 0.10, 20.0, 1))
 TOHUMLAR = (1, 2, 3)
 
 
