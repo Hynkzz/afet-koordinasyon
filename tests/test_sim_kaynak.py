@@ -22,11 +22,13 @@ def hizli(monkeypatch):
     monkeypatch.setattr(sim.asyncio, "sleep", bekleme)
 
 
-def bir_tur(kaynak):
+def bir_tur(kaynak, izler=None):
     paketler, sinyaller = [], []
 
-    async def paket(p):
+    async def paket(p, iz=None):
         paketler.append(p)
+        if izler is not None:
+            izler.append(iz)
 
     async def sinyal(s):
         sinyaller.append(s)
@@ -89,3 +91,11 @@ def test_olay_dugumleri_acil_raporlatir(hizli):
     asyncio.run(kaynak.olay_bildir(olay))
     _, sinyaller = bir_tur(kaynak)
     assert {s.mod for s in sinyaller} == {"acil"}
+
+
+def test_her_pakete_yolu_eslik_eder(hizli):
+    izler = []
+    paketler, _ = bir_tur(sim.SimKaynak(os.urandom(32)), izler)
+    assert len(izler) == len(paketler)
+    for p, iz in zip(paketler, izler):
+        assert iz["yol"][0] == p.kaynak and iz["yol"][-1] == sim.mesh_sim.MERKEZ

@@ -69,7 +69,8 @@ class SimKaynak(Kaynak):
                     await asyncio.sleep(bekle)
                 if tip == "paket":
                     if not self.sessiz:
-                        await paket(Paket(**satir["paket"]))
+                        iz = {k: satir[k] for k in ("yol", "lora_gecit") if k in satir}
+                        await paket(Paket(**satir["paket"]), iz)
                 else:
                     alanlar = {k: v for k, v in satir.items() if k not in ("t_s", "zaman")}
                     if time.monotonic() < self.acil_bitis:

@@ -261,7 +261,7 @@ async def olay_vakasi(kayit: dict):
     await vaka_kaydet(id, "olay", 1 if kayit["etiket"] == "vurus" else 2, veri)
 
 
-async def paket_isle(paket: Paket):
+async def paket_isle(paket: Paket, iz: dict | None = None):
     try:
         mesaj = app.state.sifreleyici.coz(paket)
     except GecersizPaket as hata:
@@ -269,6 +269,9 @@ async def paket_isle(paket: Paket):
         return
     veri = mesaj.model_dump(mode="json", exclude_none=True)
     await yayinci.yayinla("mesaj", veri)
+    # Yol yalnizca simulasyondan gelir ve paket cozulduyse cizilir; gecmise yazilmaz, anlik gosterim.
+    if iz:
+        await yayinci.yayinla("iz", {"id": mesaj.id, "tur": mesaj.tur, **iz})
     if mesaj.tur == "SOS":
         await vaka_kaydet(mesaj.id, "mesaj", llm.kural_triyaj(mesaj.yuk, sos=True).oncelik, veri)
 
