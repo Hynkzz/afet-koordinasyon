@@ -327,13 +327,18 @@ sunucu kendi çözer; düğümlerin RSSI, paket alım oranı, pil ve modu sinyal
 olarak gelir. Ayarlar: `AFET_SIM_ARALIK` (mesajlar arası sn, 10),
 `AFET_SIM_MESAJ` (tur başına mesaj, 30), `AFET_SIM_ENGEL_DB` (5).
 
-`data/dugumler.geojson` `mesh/yerlesim.py` ile üretildi: sığınaklar ve merkez
-en kısa ağaçla bağlanır, kenarlara en çok 57 m arayla aktarıcı ESP32 konur
-(5 dB engel kaybında %95 tek atlama alımı için menzil 114 m'nin yarısı; her
-düğüm iki komşusunu duyar). Sığınaklar değişince yeniden üretilir:
+`data/dugumler.geojson` `mesh/yerlesim.py` ile üretildi: toplanma alanları ve
+merkez en kısa ağaçla bağlanır. 600 m'den kısa kenarlara en çok 57 m arayla
+aktarıcı ESP32 konur (5 dB engel kaybında %95 tek atlama alımı için menzil
+114 m'nin yarısı; her düğüm iki komşusunu duyar). Daha uzun kenarlar LoRa'ya
+kalır: her toplanma alanında bir LoRa ağ geçidi, merkeze giden paketi BLE'den
+alıp tek atlamada iletir (869,4–869,65 MHz, %10 görev çevrimi). 29 alanın
+hepsi BLE zinciriyle bağlanınca uzak alanlar TTL 16 ile merkeze ulaşamıyordu;
+ölçüm `olcumler/mesh-lora-omurga-2026-12-16.md`. Sığınaklar değişince yeniden
+üretilir:
 
 ```
-python mesh/yerlesim.py --siginaklar data/siginaklar.geojson --mevcut data/dugumler.geojson --cikti data/dugumler.geojson
+python mesh/yerlesim.py --siginaklar data/siginaklar.geojson --mevcut data/dugumler.geojson --merkez 34.808,39.8195 --cikti data/dugumler.geojson
 ```
 
 ## Senaryo oynatıcı
@@ -498,8 +503,9 @@ class SimulatorKaynak(Kaynak):
 
 `data/siginaklar.geojson` dosyasını `siginak` şemasına uygun GeoJSON ile
 değiştirin; sunucu açılışta okur ve doğrular. QGIS'ten "GeoJSON, EPSG:4326"
-olarak dışa aktarılan dosya uyar. Şu anki dosyadaki 5 sığınak örnektir,
-hepsi `kaynak: "tahmin"`.
+olarak dışa aktarılan dosya uyar. Şu anki dosyada Yozgat İl Afet Risk Azaltma
+Planı'ndaki (İRAP, 2021) Tablo 1.23'ün 29 toplanma alanı var; kapasite alan /
+1,5 m² kişi başı.
 
 ## Ölçüm
 
