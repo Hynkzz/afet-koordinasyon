@@ -37,7 +37,8 @@ def dizi_kur(kok: Path) -> Path:
         "imHeight=50\n"
         "seqLength=21\n"
         "imExt=.jpg\n"
-        "imDir=img1\n"
+        "imDir=img1\n",
+        encoding="utf-8",
     )
     (dizi / "gt" / "gt.txt").write_text(
         "1,1,10,10,20,20,1,1,0.9\n"
@@ -48,7 +49,8 @@ def dizi_kur(kok: Path) -> Path:
         "1,6,45,20,10,10,1,1,0.1\n"
         "1,7,-10,-5,150,60,1,1,0.9\n"
         "5,8,10,10,10,10,1,1,0.9\n"
-        "21,9,20,10,10,10,1,1,0.9\n"
+        "21,9,20,10,10,10,1,1,0.9\n",
+        encoding="utf-8",
     )
     return dizi
 
@@ -65,7 +67,7 @@ def cikti(tmp_path, monkeypatch):
 
 
 def etiket_satirlari(cikti, kare):
-    return set((cikti / "labels" / f"MOT20-01_{kare:06d}.txt").read_text().splitlines())
+    return set((cikti / "labels" / f"MOT20-01_{kare:06d}.txt").read_text(encoding="utf-8").splitlines())
 
 
 def test_sinif_1_2_7_alinir_3_atilir(cikti):
@@ -105,16 +107,17 @@ def test_kirpma_ve_oranlar(cikti):
 def test_kisisiz_karede_bos_etiket(cikti):
     yol = cikti / "labels" / "MOT20-01_000011.txt"
     assert yol.exists()
-    assert yol.read_text().strip() == ""
+    assert yol.read_text(encoding="utf-8").strip() == ""
 
 
 def test_goruntuler_sembolik_baglanti(tmp_path, cikti):
     yol = cikti / "images" / "MOT20-01_000001.jpg"
-    assert yol.is_symlink()
-    assert yol.resolve() == (tmp_path / "MOT20" / "train" / "MOT20-01" / "img1" / "000001.jpg").resolve()
+    kaynak = tmp_path / "MOT20" / "train" / "MOT20-01" / "img1" / "000001.jpg"
+    assert yol.is_symlink() or yol.is_file()
+    assert yol.read_bytes() == kaynak.read_bytes()
 
 
 def test_mot20_yaml(cikti):
-    yazi = (cikti / "mot20.yaml").read_text()
+    yazi = (cikti / "mot20.yaml").read_text(encoding="utf-8")
     assert "person" in yazi
     assert f"path: {cikti.resolve()}" in yazi

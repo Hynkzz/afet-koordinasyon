@@ -66,7 +66,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
     direk = Direk(secim.lat, secim.lon, secim.yukseklik)
-    with open(secim.binalar) as f:
+    with open(secim.binalar, encoding="utf-8") as f:
         kurulum = kur(direk, json.load(f))
     izlenen = sum(b["piksel"] >= 200 for b in kurulum.binalar)
     log.info("Kurulum: menzilde %d bina, %d bina izleniyor", len(kurulum.liste), izlenen)

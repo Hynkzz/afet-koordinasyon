@@ -113,7 +113,7 @@ def main():
     metin = ciz(satirlar, [ad for ad, _ in secim.model],
                 [(ad, split) for ad, _, split in secim.veri], secim.imgsz)
     if secim.cikti:
-        with open(secim.cikti, "w") as f:
+        with open(secim.cikti, "w", encoding="utf-8") as f:
             f.write(metin)
         print(f"yazildi: {secim.cikti}")
     else:

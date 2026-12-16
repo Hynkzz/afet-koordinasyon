@@ -78,7 +78,7 @@ def main():
             renk_duzelt(dosya)
         kaynaklar.append(f"{yerel}\n  {ad}\n  lisans: {b['lisans']}\n  sayfa: {b['sayfa']}\n")
         print(f"{yerel}: {dosya.stat().st_size / 1e6:.1f} MB, {b['lisans']}")
-    (hedef / "KAYNAKLAR.txt").write_text("\n".join(kaynaklar))
+    (hedef / "KAYNAKLAR.txt").write_text("\n".join(kaynaklar), encoding="utf-8")
 
 
 if __name__ == "__main__":

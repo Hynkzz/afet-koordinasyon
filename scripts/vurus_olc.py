@@ -15,7 +15,7 @@ from vurus.tespit import dosyada_bul
 
 def main():
     dizin = KOK / "data" / "gercek" / "esc50"
-    satirlar = [r for r in csv.DictReader((dizin / "esc50.csv").open()) if r["category"] in [POZITIF, *NEGATIF]]
+    satirlar = [r for r in csv.DictReader((dizin / "esc50.csv").open(encoding="utf-8")) if r["category"] in [POZITIF, *NEGATIF]]
     sonuc = defaultdict(lambda: [0, 0])  # (bolum grubu, sinif) -> [tespit, toplam]
     sureler = []
     for r in satirlar:

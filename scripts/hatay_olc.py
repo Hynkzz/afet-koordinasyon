@@ -71,7 +71,7 @@ def main():
     ayrac = argparse.ArgumentParser()
     ayrac.add_argument("--etiket", default=str(next(HATAY.glob("monit/*builtUpA*.json"))))
     secim = ayrac.parse_args()
-    bloklar = json.load(open(secim.etiket))["features"]
+    bloklar = json.load(open(secim.etiket, encoding="utf-8"))["features"]
 
     satirlar = []
     for once_yol in sorted(glob.glob(str(HATAY / "maxar" / "*_2022-12-22.tif"))):
@@ -99,7 +99,7 @@ def main():
                                  **ozellikler(a, c, maske)})
         print(f"parca {parca}: toplam {len(satirlar)} blok")
 
-    json.dump(satirlar, open(HATAY / "olcum_bloklar.json", "w"))
+    json.dump(satirlar, open(HATAY / "olcum_bloklar.json", "w", encoding="utf-8"))
     parcalar = sorted({x["parca"] for x in satirlar})
     egitim, test = parcalar[0], parcalar[-1]
     print(f"\nesik secimi: parca {egitim}; test: parca {test}")

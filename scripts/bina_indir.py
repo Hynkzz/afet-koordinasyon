@@ -71,14 +71,14 @@ def main():
     ayrac.add_argument("--cikti", default=str(KOK / "data" / "binalar.geojson"))
     secim = ayrac.parse_args()
     if secim.overture:
-        with open(secim.overture) as f:
+        with open(secim.overture, encoding="utf-8") as f:
             overture = json.load(f)
         osm = None
         if secim.osm:
-            with open(secim.osm) as f:
+            with open(secim.osm, encoding="utf-8") as f:
                 osm = json.load(f)
         sonuc = overture_donustur(overture, osm)
-        with open(secim.cikti, "w") as f:
+        with open(secim.cikti, "w", encoding="utf-8") as f:
             json.dump(sonuc, f, ensure_ascii=False)
         o = [x["properties"] for x in sonuc["features"]]
         print(f"{len(o)} bina yazildi: {secim.cikti}; osm {sum(x['kaynak_veri'] == 'osm' for x in o)}, "
@@ -105,7 +105,7 @@ def main():
                            "properties": {"id": f"w{o['id']}", "yukseklik_m": boy, "kat": kat,
                                           "yukseklik_kaynak": kaynak, "adres": adres, "ad": e.get("name"),
                                           "tur": e.get("building")}})
-    with open(secim.cikti, "w") as f:
+    with open(secim.cikti, "w", encoding="utf-8") as f:
         json.dump({"type": "FeatureCollection", "kaynak": "OpenStreetMap katkicilari, ODbL",
                    "features": ozellikler}, f, ensure_ascii=False)
     sayi = {k: sum(x["properties"]["yukseklik_kaynak"] == k for x in ozellikler) for k in ("osm_yukseklik", "osm_kat", "tahmin")}

@@ -62,7 +62,7 @@ def main():
     ayrac.add_argument("--etiket", default="")
     secim = ayrac.parse_args()
     env_oku(KOK / ".env")
-    hepsi = json.loads((KOK / "data" / "gercek" / "deprem_niyet_test.json").read_text())
+    hepsi = json.loads((KOK / "data" / "gercek" / "deprem_niyet_test.json").read_text(encoding="utf-8"))
     orneklem = random.Random(42).sample(hepsi, secim.orneklem)
 
     print(f"etiket: {secim.etiket}")

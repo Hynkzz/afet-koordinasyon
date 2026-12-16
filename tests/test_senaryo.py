@@ -30,7 +30,7 @@ def test_ornek_senaryolar_gecerli():
 
 
 def test_ornek_senaryo_semaya_uyar():
-    sema = json.loads((KOK / "shared" / "senaryo.schema.json").read_text())
+    sema = json.loads((KOK / "shared" / "senaryo.schema.json").read_text(encoding="utf-8"))
     for ornek in sema["examples"]:
         senaryo.Senaryo.model_validate(ornek)
 
@@ -58,7 +58,7 @@ def test_bozuk_senaryo_reddedilir(bozuk):
 def istemci(monkeypatch, tmp_path):
     monkeypatch.setenv("AFET_PSK", base64.b64encode(os.urandom(32)).decode())
     monkeypatch.setenv("AFET_KAYNAK", "yok")
-    (tmp_path / "kisa.json").write_text(json.dumps(KISA))
+    (tmp_path / "kisa.json").write_text(json.dumps(KISA), encoding="utf-8")
     monkeypatch.setattr(main, "SENARYO_DIZINI", tmp_path)
     with TestClient(app) as istemci:
         yield istemci
@@ -100,7 +100,7 @@ def test_baslarken_kanallar_acilir_ve_temizle_eski_vakalari_siler(istemci):
 
 def test_calisirken_ikinci_baslatma_409_ve_durdurma(istemci, tmp_path):
     uzun = {"ad": "uzun", "adimlar": [{"t": 30, "is": {"tip": "kanal", "ad": "BLE", "acik": False}}]}
-    (tmp_path / "uzun.json").write_text(json.dumps(uzun))
+    (tmp_path / "uzun.json").write_text(json.dumps(uzun), encoding="utf-8")
     assert istemci.post("/api/senaryo/baslat", json={"dosya": "uzun.json"}).status_code == 200
     assert istemci.post("/api/senaryo/baslat", json={"dosya": "kisa.json"}).status_code == 409
     istemci.post("/api/senaryo/durdur")

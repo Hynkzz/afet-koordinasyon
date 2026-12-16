@@ -40,7 +40,7 @@ log = logging.getLogger("afet")
 def env_oku(yol: Path):
     if not yol.exists():
         return
-    for satir in yol.read_text().splitlines():
+    for satir in yol.read_text(encoding="utf-8").splitlines():
         satir = satir.strip()
         if satir and not satir.startswith("#") and "=" in satir:
             anahtar, deger = satir.split("=", 1)
@@ -142,11 +142,11 @@ kanallar = Kanallar()
 async def omur(app: FastAPI):
     env_oku(KOK / ".env")
     app.state.sifreleyici = Sifreleyici(psk_oku())
-    app.state.siginaklar = Siginaklar.model_validate_json((KOK / "data" / "siginaklar.geojson").read_text())
+    app.state.siginaklar = Siginaklar.model_validate_json((KOK / "data" / "siginaklar.geojson").read_text(encoding="utf-8"))
     log.info("%d siginak yuklendi", len(app.state.siginaklar.features))
-    app.state.dugumler = Dugumler.model_validate_json((KOK / "data" / "dugumler.geojson").read_text())
+    app.state.dugumler = Dugumler.model_validate_json((KOK / "data" / "dugumler.geojson").read_text(encoding="utf-8"))
     bina_dosyasi = KOK / "data" / "binalar.geojson"
-    app.state.binalar = (Binalar.model_validate_json(bina_dosyasi.read_text()) if bina_dosyasi.exists()
+    app.state.binalar = (Binalar.model_validate_json(bina_dosyasi.read_text(encoding="utf-8")) if bina_dosyasi.exists()
                          else Binalar(type="FeatureCollection", features=[]))
     app.state.bina_sozluk = {f.properties.id: f for f in app.state.binalar.features}
     log.info("%d bina yuklendi", len(app.state.binalar.features))
@@ -332,7 +332,7 @@ async def direk_yerlesim() -> dict:
     # Her istekte dosyadan okunur; analiz betigi dosyayi yeniden yazdiginda panel taze veri gorur.
     if not YERLESIM_DOSYASI.exists():
         raise HTTPException(404, "yerlesim analizi yok")
-    return json.loads(YERLESIM_DOSYASI.read_text())
+    return json.loads(YERLESIM_DOSYASI.read_text(encoding="utf-8"))
 
 
 # Disa aktarilan dosya baska kurumlarla paylasilabilir; cihaz kimligi ve ad gibi kisisel alanlar cikarilir.

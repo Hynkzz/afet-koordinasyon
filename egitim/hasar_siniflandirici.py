@@ -34,7 +34,7 @@ def kesitler() -> dict:
 
     from scripts.hatay_olc import NEGATIF, POZITIF, kutu
 
-    bloklar = json.load(open(next(HATAY.glob("monit/*builtUpA*.json"))))["features"]
+    bloklar = json.load(open(next(HATAY.glob("monit/*builtUpA*.json")), encoding="utf-8"))["features"]
     x, y, parca, sinif = [], [], [], []
     for once_yol in sorted(glob.glob(str(HATAY / "maxar" / "*_2022-12-22.tif"))):
         p = Path(once_yol).name.split("_")[0]

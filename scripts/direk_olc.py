@@ -25,7 +25,7 @@ def main():
     ayrac.add_argument("--deneme", type=int, default=40)
     ayrac.add_argument("--tohum", type=int, default=1)
     secim = ayrac.parse_args()
-    with open(secim.binalar) as f:
+    with open(secim.binalar, encoding="utf-8") as f:
         binalar = json.load(f)
     rng = np.random.default_rng(secim.tohum)
     # Direk konumlari: rastgele bir binanin 20-60 m yanina konur ki cevrede bina olsun.

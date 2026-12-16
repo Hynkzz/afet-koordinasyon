@@ -46,7 +46,7 @@ for ad in sorted(etiket_zip.namelist()):
 for no, (kok, satirlar) in enumerate(coco_insan):
     bolum = "val" if no < COCO_DOGRULAMA else "train"
     bagla(COCO / "images" / "val2017" / f"{kok}.jpg", HEDEF / bolum / "images" / f"coco_{kok}.jpg")
-    (HEDEF / bolum / "labels" / f"coco_{kok}.txt").write_text("\n".join(satirlar) + "\n")
+    (HEDEF / bolum / "labels" / f"coco_{kok}.txt").write_text("\n".join(satirlar) + "\n", encoding="utf-8")
 
 for bolum in ("train", "val"):
     goruntu = list((HEDEF / bolum / "images").iterdir())

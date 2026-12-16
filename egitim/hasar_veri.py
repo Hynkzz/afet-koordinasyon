@@ -112,14 +112,14 @@ def main():
     global BOYUT, PAY_M
     BOYUT, PAY_M = secim.boyut, secim.pay_m
     isler = []
-    for o in json.load(open(secim.parcalar)):
-        bloklar = json.load(open(KOK / o["dosya"]))["features"]
+    for o in json.load(open(secim.parcalar, encoding="utf-8")):
+        bloklar = json.load(open(KOK / o["dosya"], encoding="utf-8"))["features"]
         olay = o.get("olay", TURKIYE)
         for parca, (once, sonra) in o["ortak"].items():
             isler.append((bloklar, gorsel(once, olay), gorsel(sonra, olay), parca, o["aoi"], secim.negatif_sinir))
     if not secim.antakyasiz:
         # Antakya yerelde indirilmis parcalardan; test parcasi da burada, egitim betigi ayirir.
-        antakya = json.load(open(next(HATAY.glob("monit/*builtUpA*.json"))))["features"]
+        antakya = json.load(open(next(HATAY.glob("monit/*builtUpA*.json")), encoding="utf-8"))["features"]
         for once in sorted(glob.glob(str(HATAY / "maxar" / "*_2022-12-22.tif"))):
             isler.append((antakya, once, once.replace("2022-12-22", "2023-02-11"), Path(once).name.split("_")[0],
                           "AOI11", secim.negatif_sinir))

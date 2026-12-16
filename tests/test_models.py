@@ -16,12 +16,12 @@ GECERLI = {"olay_id": "k1", "kaynak": "kamera", "etiket": "insan", "guven": 0.8,
 ])
 def test_sema_ornekleri_modele_uyar(dosya, model):
     # Diger bolumler shared/ altindaki orneklere bakarak yazacak; ornek gecmiyorsa model ile sema ayrismis demektir.
-    for ornek in json.loads((SHARED / f"{dosya}.schema.json").read_text())["examples"]:
+    for ornek in json.loads((SHARED / f"{dosya}.schema.json").read_text(encoding="utf-8"))["examples"]:
         model.model_validate(ornek)
 
 
 def test_ornek_siginak_dosyasi_gecerli():
-    Siginaklar.model_validate_json((SHARED.parent / "data" / "siginaklar.geojson").read_text())
+    Siginaklar.model_validate_json((SHARED.parent / "data" / "siginaklar.geojson").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("degisen", [

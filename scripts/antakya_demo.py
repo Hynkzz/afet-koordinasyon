@@ -54,11 +54,11 @@ def goruntu(yol: Path, cikti: Path):
 def main():
     CIKTI.mkdir(parents=True, exist_ok=True)
     alan = box(*ALAN)
-    binalar = [shape(f["geometry"]) for f in json.load(open(KOK / "data/gercek/bina_etiket/overture_AOI11.geojson"))["features"]
+    binalar = [shape(f["geometry"]) for f in json.load(open(KOK / "data/gercek/bina_etiket/overture_AOI11.geojson", encoding="utf-8"))["features"]
                if f["geometry"]["type"] in ("Polygon", "MultiPolygon")]
     binalar = [b for b in binalar if alan.contains(b.centroid)]
     gercek = {}
-    for f in json.load(open(KOK / "data/gercek/bina_etiket/AOI11.geojson"))["features"]:
+    for f in json.load(open(KOK / "data/gercek/bina_etiket/AOI11.geojson", encoding="utf-8"))["features"]:
         c = shape(f["geometry"]).centroid
         if alan.contains(c):
             gercek[(round(c.x, 7), round(c.y, 7))] = f["properties"]["damage_gra"] != "No visible damage"
@@ -98,7 +98,7 @@ def main():
             e_etiketli.append(e)
         ozellik.append({"type": "Feature", "geometry": mapping(b.simplify(1e-6)),
                         "properties": {"p": round(float(p), 3), "gercek": None if e is None else ("yikik" if e else "hasarsiz")}})
-    json.dump({"type": "FeatureCollection", "features": ozellik}, open(CIKTI / "antakya.geojson", "w"), separators=(",", ":"))
+    json.dump({"type": "FeatureCollection", "features": ozellik}, open(CIKTI / "antakya.geojson", "w", encoding="utf-8"), separators=(",", ":"))
 
     pe, ee = np.array(p_etiketli), np.array(e_etiketli)
     tahmin = pe >= ESIK
@@ -112,7 +112,7 @@ def main():
         "sonrasi": {"tarih": "2023-02-11", "sinir": goruntu(MAXAR / f"{PARCA}_2023-02-11.tif", CIKTI / "sonrasi.jpg")},
         "kaynak": "Görüntü: Maxar Open Data (CC BY-NC 4.0). Bina: Overture Maps. Gerçek etiket: Copernicus EMSR648 + HOT/OSM.",
     }
-    json.dump(ozet, open(CIKTI / "antakya_ozet.json", "w"), ensure_ascii=False, indent=1)
+    json.dump(ozet, open(CIKTI / "antakya_ozet.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps({k: v for k, v in ozet.items() if k not in ("oncesi", "sonrasi")}, ensure_ascii=False))
 
 

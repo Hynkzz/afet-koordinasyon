@@ -38,7 +38,7 @@ def main():
             break
     hedef = KOK / "data" / "gercek" / "deprem_niyet_test.json"
     hedef.parent.mkdir(parents=True, exist_ok=True)
-    hedef.write_text(json.dumps(satirlar, ensure_ascii=False))
+    hedef.write_text(json.dumps(satirlar, ensure_ascii=False), encoding="utf-8")
     print(f"{len(satirlar)} mesaj yazildi: {hedef}")
 
 

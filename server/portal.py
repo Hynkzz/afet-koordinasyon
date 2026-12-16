@@ -41,7 +41,7 @@ def kod_uret() -> str:
 def mac_bul(ip: str) -> str | None:
     # Erisim noktasi bu makinedeyse istemcinin MAC'i ARP tablosunda bulunur.
     try:
-        satirlar = Path("/proc/net/arp").read_text().splitlines()[1:]
+        satirlar = Path("/proc/net/arp").read_text(encoding="utf-8").splitlines()[1:]
     except OSError:
         return None
     for satir in satirlar:

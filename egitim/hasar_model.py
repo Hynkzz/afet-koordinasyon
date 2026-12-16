@@ -244,7 +244,7 @@ def main():
     m.load_state_dict(temel)
 
     ad = f"{secim.mimari}{'_norm' if secim.ornek_norm else ''}_{secim.test_bolge.replace('*', 'hepsi')}_t{secim.tohum}"
-    json.dump(sonuc, open(Path(secim.cikti) / f"sonuc_{ad}.json", "w"), indent=1)
+    json.dump(sonuc, open(Path(secim.cikti) / f"sonuc_{ad}.json", "w", encoding="utf-8"), indent=1)
     torch.save(m.state_dict(), Path(secim.cikti) / f"model_{ad}.pt")
 
 

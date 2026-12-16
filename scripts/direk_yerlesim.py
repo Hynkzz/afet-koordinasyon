@@ -89,7 +89,7 @@ def main():
     secim = ayrac.parse_args()
 
     basla = time.perf_counter()
-    with open(secim.binalar) as f:
+    with open(secim.binalar, encoding="utf-8") as f:
         binalar = json.load(f)
     bbox = tuple(float(x) for x in secim.bbox.split(",")) if secim.bbox else sinir_kutu(binalar)
     toplam_bina = len(binalar["features"])
@@ -121,7 +121,7 @@ def main():
         ozellikler.append({"type": "Feature", "geometry": {"type": "Point",
                                                            "coordinates": [lon, lat]},
                            "properties": b})
-    with open(secim.cikti, "w") as f:
+    with open(secim.cikti, "w", encoding="utf-8") as f:
         json.dump({"type": "FeatureCollection",
                    "parametreler": {"binalar": secim.binalar, "adim_m": secim.adim_m,
                                     "direk_m": secim.direk_m, "menzil_m": secim.menzil_m,

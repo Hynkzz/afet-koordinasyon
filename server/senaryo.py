@@ -73,7 +73,7 @@ class Senaryo(Sema):
 def listele(dizin: Path) -> list[dict]:
     sonuc = []
     for yol in sorted(dizin.glob("*.json")):
-        s = Senaryo.model_validate_json(yol.read_text())
+        s = Senaryo.model_validate_json(yol.read_text(encoding="utf-8"))
         sonuc.append({"dosya": yol.name, "ad": s.ad, "aciklama": s.aciklama, "adim": len(s.adimlar), "sure": s.sure})
     return sonuc
 
@@ -158,4 +158,4 @@ def yukle(dizin: Path, dosya: str) -> Senaryo:
     # Panelden gelen dosya adiyla senaryo klasorunun disina cikilmasin.
     if yol.parent != dizin.resolve() or yol.suffix != ".json":
         raise FileNotFoundError(dosya)
-    return Senaryo.model_validate(json.loads(yol.read_text()))
+    return Senaryo.model_validate(json.loads(yol.read_text(encoding="utf-8")))

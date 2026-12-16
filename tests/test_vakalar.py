@@ -183,6 +183,6 @@ def test_ornek_dugum_dosyasi_semaya_uyar():
     from server.models import Dugumler
 
     kok = Path(__file__).resolve().parent.parent
-    Dugumler.model_validate_json((kok / "data" / "dugumler.geojson").read_text())
-    for ornek in json.loads((kok / "shared" / "dugum.schema.json").read_text())["examples"]:
+    Dugumler.model_validate_json((kok / "data" / "dugumler.geojson").read_text(encoding="utf-8"))
+    for ornek in json.loads((kok / "shared" / "dugum.schema.json").read_text(encoding="utf-8"))["examples"]:
         Dugumler.model_validate(ornek)

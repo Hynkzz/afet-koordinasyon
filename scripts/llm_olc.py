@@ -39,7 +39,7 @@ def main():
     ayrac.add_argument("--etiket", default="", help="ciktiya yazilacak donanim/model aciklamasi")
     secim = ayrac.parse_args()
     env_oku(KOK / ".env")
-    ornekler = json.loads((KOK / "data" / "triyaj_ornekleri.json").read_text())
+    ornekler = json.loads((KOK / "data" / "triyaj_ornekleri.json").read_text(encoding="utf-8"))
 
     llm_sonuc, kural_sonuc, sureler, yontemler = asyncio.run(olc(ornekler))
     sureler.sort()

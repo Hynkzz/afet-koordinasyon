@@ -56,7 +56,7 @@ def test_direk_yerlesim_feature_collection_donner(istemci, tmp_path, monkeypatch
     dosya = tmp_path / "yerlesim.geojson"
     dosya.write_text(json.dumps({"type": "FeatureCollection", "features": [
         {"type": "Feature", "geometry": {"type": "Point", "coordinates": [34.8, 39.8]},
-         "properties": {"gorunen_bina": 3, "menzildeki_bina": 5, "cati_ustu": False}}]}))
+         "properties": {"gorunen_bina": 3, "menzildeki_bina": 5, "cati_ustu": False}}]}), encoding="utf-8")
     monkeypatch.setattr(main, "YERLESIM_DOSYASI", dosya)
     cevap = istemci.get("/api/direk-yerlesim")
     assert cevap.status_code == 200
@@ -108,9 +108,9 @@ def test_normal_olay_vaka_acmaz_bina_yayinlar(istemci):
 
 @pytest.mark.parametrize("dosya, model", [("bina", Binalar), ("bina_olayi", BinaOlayi)])
 def test_sema_ornekleri_modele_uyar(dosya, model):
-    for ornek in json.loads((KOK / "shared" / f"{dosya}.schema.json").read_text())["examples"]:
+    for ornek in json.loads((KOK / "shared" / f"{dosya}.schema.json").read_text(encoding="utf-8"))["examples"]:
         model.model_validate(ornek)
 
 
 def test_bina_dosyasi_semaya_uyar():
-    Binalar.model_validate_json((KOK / "data" / "binalar.geojson").read_text())
+    Binalar.model_validate_json((KOK / "data" / "binalar.geojson").read_text(encoding="utf-8"))

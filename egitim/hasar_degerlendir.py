@@ -149,7 +149,7 @@ def main():
         sonuc[f"topluluk_{tur}"] = olc(p, et)
     print("topluluk", {t: round(sonuc[f'topluluk_{t}']['auc'], 3) for t in ("duz", "tta", "adabn", "adabn_tta")})
     ek = f"_zor{secim.zor_negatif_m:.0f}" if secim.zor_negatif_m else ""
-    json.dump(sonuc, open(Path(secim.modeller) / f"degerlendirme_{secim.test_bolge.replace('*', 'hepsi')}{ek}.json", "w"), indent=1)
+    json.dump(sonuc, open(Path(secim.modeller) / f"degerlendirme_{secim.test_bolge.replace('*', 'hepsi')}{ek}.json", "w", encoding="utf-8"), indent=1)
 
 
 if __name__ == "__main__":

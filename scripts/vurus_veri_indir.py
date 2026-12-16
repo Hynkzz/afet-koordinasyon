@@ -20,7 +20,7 @@ def main():
     hedef.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(f"{KAYNAK}/meta/esc50.csv", timeout=60) as cevap:
         meta = cevap.read().decode()
-    (hedef / "esc50.csv").write_text(meta)
+    (hedef / "esc50.csv").write_text(meta, encoding="utf-8")
     satirlar = [r for r in csv.DictReader(io.StringIO(meta)) if r["category"] in [POZITIF, *NEGATIF]]
     for no, r in enumerate(satirlar, 1):
         dosya = hedef / r["filename"]

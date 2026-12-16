@@ -19,7 +19,7 @@ def yuzdelik(sirali: list[int], oran: float) -> int:
 
 
 def main():
-    mesajlar = json.loads((KOK / "data" / "gercek" / "deprem_niyet_test.json").read_text())
+    mesajlar = json.loads((KOK / "data" / "gercek" / "deprem_niyet_test.json").read_text(encoding="utf-8"))
     sifreleyici = Sifreleyici(os.urandom(32))
     msgpack_boy, json_boy, yuk_bayt = [], [], []
     for i, m in enumerate(mesajlar):

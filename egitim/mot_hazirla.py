@@ -6,6 +6,7 @@ modeli yanilttigi icin atilir. Goruntuler kopyalanmaz, sembolik baglantiyla bagl
 import argparse
 import configparser
 import os
+import shutil
 from pathlib import Path
 
 # MOT20'te insan sayilan siniflar: 1 yaya, 2 aractaki kisi, 7 duran kisi.
@@ -15,7 +16,7 @@ INSAN_SINIFLARI = {1, 2, 7}
 def satirlari_oku(gt_yolu, en_az_gorunurluk):
     """gt.txt satirlarini kare -> (sol, ust, gen, yuk) sozlugune indirger."""
     kareler = {}
-    for satir in Path(gt_yolu).read_text().splitlines():
+    for satir in Path(gt_yolu).read_text(encoding="utf-8").splitlines():
         parca = satir.strip().split(",")
         if len(parca) < 9:
             continue
@@ -76,7 +77,10 @@ def dizi_hazirla(dizi_klasoru, cikti, adim, en_az_gorunurluk):
         kok = f"{dizi_klasoru.name}_{kare:06d}"
         bag = cikti / "images" / f"{kok}{im_ext}"
         if not (bag.is_symlink() or bag.exists()):
-            os.symlink(kaynak.resolve(), bag)
+            try:
+                os.symlink(kaynak.resolve(), bag)
+            except OSError:
+                shutil.copy2(kaynak, bag)
         satirlar = []
         for sol, ust, gen, yuk in kutular.get(kare, []):
             satir = yolo_satiri(sol, ust, gen, yuk, im_gen, im_yuk)
@@ -85,7 +89,7 @@ def dizi_hazirla(dizi_klasoru, cikti, adim, en_az_gorunurluk):
         metin = "\n".join(satirlar)
         if metin:
             metin += "\n"
-        (cikti / "labels" / f"{kok}.txt").write_text(metin)
+        (cikti / "labels" / f"{kok}.txt").write_text(metin, encoding="utf-8")
         kare_sayisi += 1
         kutu_sayisi += len(satirlar)
     return kare_sayisi, kutu_sayisi
@@ -114,7 +118,8 @@ def main():
         f"path: {cikti.resolve()}\n"
         "train: images\n"
         "val: images\n"
-        "names: {0: person}\n"
+        "names: {0: person}\n",
+        encoding="utf-8",
     )
     print(f"toplam: {toplam_kare} kare, {toplam_kutu} kutu")
 
