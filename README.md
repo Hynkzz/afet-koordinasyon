@@ -44,6 +44,24 @@ veri gösterilir.
 | `--host` | `127.0.0.1` | Başka cihazlardan erişim için `0.0.0.0` |
 | `--port` | `8000` | |
 
+### Stant demosu (tek komut)
+
+```bash
+.venv/bin/python scripts/stant.py        # Windows: .venv\Scripts\python scripts\stant.py
+```
+
+Sunucuyu mesh simülatörüyle (`--kaynak sim`) ağa açık başlatır, `.env`'de
+anahtar yoksa üretir, paneli tarayıcıda açar. `~/afet-yolo` ortamı,
+`yolo11n.pt` ve `data/gercek/video/hatay-uk-isar.webm` varsa kamera benzetimini
+de başlatır (yoksa atlar, `--kamerasiz` ile hiç başlatmaz). Portal konumu
+verilmemişse koordinasyon merkezinin yanı alınır. Stantta:
+
+1. Panelde **Kuyruğu temizle** işaretli, "Yozgat merkez deprem, ilk dakikalar"
+   senaryosunu başlat.
+2. Ziyaretçi telefonu aynı Wi-Fi'a bağlar, **Portal QR**'ı okutur, SOS atar;
+   çağrı kuyruğa düşer, takip sayfasında en yakın 3 toplanma alanı görünür.
+3. Durdurmak: Ctrl+C (sunucu ve kamera birlikte kapanır).
+
 Testler:
 
 ```bash
