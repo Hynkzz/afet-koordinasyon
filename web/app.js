@@ -157,6 +157,7 @@ const katman = {
   kapsama: L.layerGroup(),
   yerlesim: L.layerGroup(),
   sensor: L.layerGroup().addTo(harita),
+  iz: L.layerGroup().addTo(harita),
 };
 L.control.layers(null, {
   "Binalar": katman.bina,
@@ -167,6 +168,7 @@ L.control.layers(null, {
   "Kapsama alanları": katman.kapsama,
   "Direk yerleşimi": katman.yerlesim,
   "Kamera ve mikrofon": katman.sensor,
+  "Paket yolu (simülasyon)": katman.iz,
 }).addTo(harita);
 const dugumIsaretleri = new Map();
 
@@ -226,6 +228,18 @@ fetch("/api/dugumler")
       }
     }
   });
+
+// BLE atlamalari duz, son LoRa atlamasi kesikli; birkac saniye sonra silinir ki harita dolmasin.
+function izCiz({ tur, yol, lora_gecit }) {
+  const noktalar = yol.map((id) => dugumIsaretleri.get(id)?.getLatLng());
+  if (noktalar.some((n) => !n)) return;
+  const stil = { color: tur === "SOS" ? renk.kritik : renk.notr, weight: 3, opacity: 0.9, interactive: false };
+  const ble = lora_gecit ? noktalar.slice(0, -1) : noktalar;
+  const cizgiler = [L.polyline(ble, stil)];
+  if (lora_gecit) cizgiler.push(L.polyline(noktalar.slice(-2), { ...stil, dashArray: "6 6" }));
+  for (const c of cizgiler) c.addTo(katman.iz);
+  setTimeout(() => cizgiler.forEach((c) => katman.iz.removeLayer(c)), 8000);
+}
 
 // --- Binalar ---
 const binaKatmanlari = new Map();
@@ -786,6 +800,7 @@ function paketAl({ tip, veri, alindi }) {
   else if (tip === "kanallar") kanallarCiz(veri.kanallar);
   else if (tip === "senaryo") senaryoAl(veri);
   else if (tip === "kare") kareAl(veri);
+  else if (tip === "iz") izCiz(veri);
   // Kuyruk temizlendi: listeleri bastan kurmanin en kisa yolu sayfayi yenilemek.
   else if (tip === "sifirla") location.reload();
 }
