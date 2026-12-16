@@ -497,8 +497,8 @@ function portalAl(k) {
   // Guncellenen kayit yeni satir acmaz, ayni satir en uste tasinir.
   portalSatirlari.get(k.kod)?.remove();
   const s = mesajlar.insertRow(0);
-  if (sos) s.className = "sos";
   if (k.asilsiz) s.className = "asilsiz";
+  else if (sos) s.className = "sos";
   hucre(s, saatYaz(zaman));
   hucre(s, "Portal " + k.kod);
   const turHucresi = hucre(s, tur);
