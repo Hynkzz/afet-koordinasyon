@@ -22,19 +22,8 @@ from server.crypto import GecersizPaket, Sifreleyici, dugum_sayaci, psk_oku
 from server.db import Vakalar
 from server.kanal import KANALLAR, Kanallar
 from server.models import BinaOlayi, Binalar, Dugumler, DurumIstek, KameraKaresi, KanalIstek, SenaryoIstek, Mesaj, MesajIstek, Olay, Paket, Siginaklar, Sinyal, Taslak
-from server.sources.mock import MockKaynak
-from server.sources.sim import SimKaynak
 
 KOK = Path(__file__).resolve().parent.parent
-SENARYO_DIZINI = KOK / "scenarios"
-YERLESIM_DOSYASI = KOK / "data" / "direk_yerlesim.geojson"
-BIRLESTIRME_SURESI = 3.0
-RAPOR_ARALIGI = 60
-RAPOR_PENCERESI_DK = 10
-SON_YAYIN_SAYISI = 300
-KAYNAKLAR = {"mock": MockKaynak, "sim": SimKaynak}
-
-log = logging.getLogger("afet")
 
 
 def env_oku(yol: Path):
@@ -45,6 +34,23 @@ def env_oku(yol: Path):
         if satir and not satir.startswith("#") and "=" in satir:
             anahtar, deger = satir.split("=", 1)
             os.environ.setdefault(anahtar.strip(), deger.strip())
+
+
+# Kaynak modulleri ayarlarini (AFET_SIM_*, AFET_ENERJI_HIZ) ice aktarilirken okur; .env once yuklenmeli.
+env_oku(KOK / ".env")
+
+from server.sources.mock import MockKaynak  # noqa: E402
+from server.sources.sim import SimKaynak  # noqa: E402
+
+SENARYO_DIZINI = KOK / "scenarios"
+YERLESIM_DOSYASI = KOK / "data" / "direk_yerlesim.geojson"
+BIRLESTIRME_SURESI = 3.0
+RAPOR_ARALIGI = 60
+RAPOR_PENCERESI_DK = 10
+SON_YAYIN_SAYISI = 300
+KAYNAKLAR = {"mock": MockKaynak, "sim": SimKaynak}
+
+log = logging.getLogger("afet")
 
 
 class Yayinci:
@@ -140,7 +146,6 @@ kanallar = Kanallar()
 
 @asynccontextmanager
 async def omur(app: FastAPI):
-    env_oku(KOK / ".env")
     app.state.sifreleyici = Sifreleyici(psk_oku())
     app.state.siginaklar = Siginaklar.model_validate_json((KOK / "data" / "siginaklar.geojson").read_text(encoding="utf-8"))
     portal.siginaklar = [(f.properties.ad, f.geometry.coordinates[0], f.geometry.coordinates[1], f.properties.kapasite)
