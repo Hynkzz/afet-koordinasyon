@@ -156,6 +156,34 @@ def test_telefon_baglanti_kontrolu_portala_yonlenir(ortam, yol):
     assert cevap.headers["location"] == "/portal"
 
 
+def test_takip_uc_en_yakin_toplanma_alanini_gosterir(ortam, monkeypatch):
+    istemci, nesne, _ = ortam
+    monkeypatch.setattr(nesne, "siginaklar", [
+        ("Yakin Park", 34.8080, 39.8191, 100),
+        ("Orta Okul", 34.8080, 39.8211, 200),
+        ("Uzak Spor", 34.8080, 39.8231, 300),
+        ("Cok Uzak Cami", 34.8080, 39.8251, 400),
+        ("En Uzak Pazar", 34.8080, 39.8281, 500),
+    ])
+    kod = cagri(istemci)
+    sayfa = istemci.get("/portal/takip", params={"kod": kod}).text
+    assert "En yakın toplanma alanları" in sayfa
+    yerler = [sayfa.index(ad) for ad in ("Yakin Park", "Orta Okul", "Uzak Spor")]
+    assert yerler == sorted(yerler)
+    assert "Cok Uzak Cami" not in sayfa
+    assert "En Uzak Pazar" not in sayfa
+    assert "110 m" in sayfa
+    assert "kapasite 100 kişi" in sayfa
+
+
+def test_toplanma_alanlari_konum_yoksa_gosterilmez(ortam, monkeypatch):
+    istemci, nesne, _ = ortam
+    monkeypatch.delenv("AFET_AP_KONUM")
+    kod = cagri(istemci)
+    assert nesne.konum() is None
+    assert "En yakın toplanma alanları" not in istemci.get("/portal/takip", params={"kod": kod}).text
+
+
 def test_kod_karisan_harf_icermez():
     for _ in range(200):
         kod = portal_modulu.kod_uret()

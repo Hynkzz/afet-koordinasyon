@@ -74,3 +74,8 @@ button { font: inherit; cursor: pointer; }
 .durum.ekip_yonlendirildi { border-left-color: var(--uyari); }
 .durum.kurtarildi { border-left-color: var(--normal); }
 .durum .not { margin: 2px 0 0; }
+
+.alanlar { list-style: none; margin: 0; padding: 0; }
+.alanlar li { padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--cizgi); border-radius: 4px; background: var(--panel); }
+.alanlar .uzaklik { color: var(--yazi-2); font-size: 13px; }
+.alanlar .not { margin: 2px 0 0; }

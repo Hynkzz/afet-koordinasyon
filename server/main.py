@@ -143,6 +143,8 @@ async def omur(app: FastAPI):
     env_oku(KOK / ".env")
     app.state.sifreleyici = Sifreleyici(psk_oku())
     app.state.siginaklar = Siginaklar.model_validate_json((KOK / "data" / "siginaklar.geojson").read_text(encoding="utf-8"))
+    portal.siginaklar = [(f.properties.ad, f.geometry.coordinates[0], f.geometry.coordinates[1], f.properties.kapasite)
+                         for f in app.state.siginaklar.features]
     log.info("%d siginak yuklendi", len(app.state.siginaklar.features))
     app.state.dugumler = Dugumler.model_validate_json((KOK / "data" / "dugumler.geojson").read_text(encoding="utf-8"))
     bina_dosyasi = KOK / "data" / "binalar.geojson"

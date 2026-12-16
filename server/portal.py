@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import html
 import logging
+import math
 import os
 import secrets
 import socket
@@ -61,6 +62,38 @@ def yerel_ip() -> str:
             return "127.0.0.1"
 
 
+def mesafe_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    # Haversine; toplanma alanlari sehir olceginde oldugu icin dunya yaricapi ortalama alinir.
+    yaricap = 6_371_000
+    f1, f2 = math.radians(lat1), math.radians(lat2)
+    df, dl = f2 - f1, math.radians(lon2 - lon1)
+    a = math.sin(df / 2) ** 2 + math.cos(f1) * math.cos(f2) * math.sin(dl / 2) ** 2
+    return 2 * yaricap * math.asin(math.sqrt(a))
+
+
+def mesafe_metni(metre: float) -> str:
+    # Telefonda okunacak kaba deger: 10 m'ye yuvarlanir, 1 km ustunde virgullu kilometre.
+    yuvarlak = int(metre / 10 + 0.5) * 10
+    if yuvarlak >= 1000:
+        return f"{yuvarlak / 1000:.1f}".replace(".", ",") + " km"
+    return f"{yuvarlak} m"
+
+
+def toplanma_bolumu(siginaklar: list[tuple] | None, konum: dict | None) -> str:
+    if not siginaklar or not konum:
+        return ""
+    olcumler = sorted(
+        ((ad, mesafe_m(konum["lat"], konum["lon"], lat, lon), kapasite) for ad, lon, lat, kapasite in siginaklar),
+        key=lambda s: s[1],
+    )[:3]
+    satirlar = "".join(
+        f'<li><b>{html.escape(ad)}</b> <span class="uzaklik">{mesafe_metni(mesafe)}</span>'
+        f'<span class="not">kapasite {kapasite} kişi</span></li>'
+        for ad, mesafe, kapasite in olcumler
+    )
+    return f'<div class="baslik">En yakın toplanma alanları</div><ul class="alanlar">{satirlar}</ul>'
+
+
 def sayfa(govde: str, yenile: int | None = None) -> HTMLResponse:
     meta = f'<meta http-equiv="refresh" content="{yenile}">' if yenile else ""
     return HTMLResponse(
@@ -89,6 +122,8 @@ class Portal:
         self.asilsiz_cihaz: dict[str, float] = {}
         self.gorevler: set[asyncio.Task] = set()
         self.vakalar = None
+        # (ad, lon, lat, kapasite); omur() icinde GeoJSON yuklendikten sonra doldurulur.
+        self.siginaklar: list[tuple[str, float, float, int]] = []
 
     def yukle(self, vakalar):
         self.vakalar = vakalar
@@ -240,7 +275,8 @@ def ayrinti_sayfasi(kayit: dict, yeni: bool) -> HTMLResponse:
     )
 
 
-def takip_sayfasi(kayit: dict | None, kod: str, takip: str = "yeni") -> HTMLResponse:
+def takip_sayfasi(kayit: dict | None, kod: str, takip: str = "yeni",
+                  siginaklar: list[tuple] | None = None, konum: dict | None = None) -> HTMLResponse:
     if kayit is None:
         hata = f'<p class="hata">"{html.escape(kod)}" kodlu bir kayıt bulunamadı.</p>' if kod else ""
         return sayfa(
@@ -256,6 +292,7 @@ def takip_sayfasi(kayit: dict | None, kod: str, takip: str = "yeni") -> HTMLResp
         '<p class="not">Bu kodu not edin. Bu sayfaya tekrar girip kodu yazarak durumunuzu görebilirsiniz.</p>'
         f'<div class="baslik">Durum</div><div class="durum {takip}">{TAKIP_ADI[takip]}'
         f'<div class="not">Son güncelleme {saat}</div></div>'
+        f'{toplanma_bolumu(siginaklar, konum)}'
         f'<p class="not">Bu sayfa 30 saniyede bir kendini yeniler. <a href="/portal/ayrinti/{html.escape(kayit["kod"])}">Ayrıntı ekle</a></p>',
         yenile=30,
     )
@@ -294,7 +331,8 @@ def kur(app: FastAPI, portal: Portal):
         if len(kod) == 6 and "-" not in kod:
             kod = f"{kod[:3]}-{kod[3:]}"
         kayit = portal.kayitlar.get(kod)
-        return takip_sayfasi(kayit, kod, portal.durum(kod) if kayit else "yeni")
+        return takip_sayfasi(kayit, kod, portal.durum(kod) if kayit else "yeni",
+                             portal.siginaklar, portal.konum())
 
     @app.post("/api/portal/{kod}/asilsiz")
     async def asilsiz_isaretle(kod: str, kaldir: bool = False):
