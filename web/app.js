@@ -625,7 +625,10 @@ function kuyrukCiz() {
   }
   document.getElementById("kuyruk-sayisi").textContent = acik.length;
   const AGIRLIK = { 1: 1, 2: 0.6, 3: 0.3 };
-  katman.isi.setLatLngs(acik.map((v) => v.konum || v.veri.gps).map((k, i) => k && [k.lat, k.lon, AGIRLIK[acik[i].oncelik]]).filter(Boolean));
+  const isi = acik.map((v) => v.konum || v.veri.gps).map((k, i) => k && [k.lat, k.lon, AGIRLIK[acik[i].oncelik]]).filter(Boolean);
+  // leaflet-heat katman haritada degilken setLatLngs'te cokuyor; noktalar yine saklansin ki acilinca guncel olsun.
+  if (harita.hasLayer(katman.isi)) katman.isi.setLatLngs(isi);
+  else katman.isi._latlngs = isi;
   const kurtarilan = [...vakalar.values()].filter((v) => v.durum === "kurtarildi").length;
   document.getElementById("kurtarilan").textContent = kurtarilan ? kurtarilan + " kurtarıldı" : "";
 }
