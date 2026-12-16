@@ -5,7 +5,7 @@ import random
 import time
 from datetime import datetime
 
-from server.crypto import Sifreleyici
+from server.crypto import Sifreleyici, dugum_sayaci
 from server.models import Kutu, Olay, Sinyal, Taslak
 from server.sources.base import Kaynak
 
@@ -99,7 +99,7 @@ class MockKaynak(Kaynak):
                 continue
             dugum = random.choice(canli)
             # Sayac zamandan: senaryo da ayni dugum adiyla gonderir, sayac kimin gonderdiginden bagimsiz artsin.
-            sayac = time.time_ns() // 1000
+            sayac = dugum_sayaci(dugum)
             sos = random.random() < 0.3
             if sos:
                 self.acil_yap([dugum])

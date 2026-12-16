@@ -3,6 +3,7 @@ import binascii
 import hashlib
 import json
 import os
+import time
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
@@ -10,6 +11,14 @@ from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 from server.models import Mesaj, Paket, Taslak
 
 ETIKET_BOYU = 16
+son_sayac: dict[str, int] = {}
+
+
+def dugum_sayaci(kaynak: str) -> int:
+    # Kaba saatte ayni tikte iki paket ayni sayaci alip tekrar sanilirdi.
+    sayac = max(son_sayac.get(kaynak, -1) + 1, time.time_ns() // 1000)
+    son_sayac[kaynak] = sayac
+    return sayac
 
 
 class GecersizPaket(Exception):

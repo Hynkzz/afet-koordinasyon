@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from server.crypto import GecersizPaket, Sifreleyici
+from server.crypto import GecersizPaket, Sifreleyici, dugum_sayaci
 from server.models import Taslak
 
 
@@ -96,3 +96,15 @@ def test_sahte_paket_sayaci_ilerletmez(ikili):
     with pytest.raises(GecersizPaket):
         alan.coz(sahte)
     alan.coz(gonderen.sifrele(taslak(sayac=2)))
+
+
+def test_kaba_saatte_sayac_artar(monkeypatch):
+    monkeypatch.setattr("server.crypto.time.time_ns", lambda: 1234567890000)
+    sayaclar = [dugum_sayaci("kaba-saat-dugumu") for _ in range(3)]
+    assert sayaclar[0] < sayaclar[1] < sayaclar[2]
+    psk = os.urandom(32)
+    gonderen = Sifreleyici(psk)
+    alan = Sifreleyici(psk)
+    for sayac in sayaclar:
+        paket = gonderen.sifrele(taslak(sayac=sayac, id=f"kaba-saat-dugumu-{sayac}", kaynak="kaba-saat-dugumu"))
+        assert alan.coz(paket).sayac == sayac

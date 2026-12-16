@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from server import llm
 from server import portal as portal_modulu
 from server import senaryo as senaryo_modulu
-from server.crypto import GecersizPaket, Sifreleyici, psk_oku
+from server.crypto import GecersizPaket, Sifreleyici, dugum_sayaci, psk_oku
 from server.db import Vakalar
 from server.kanal import KANALLAR, Kanallar
 from server.models import BinaOlayi, Binalar, Dugumler, DurumIstek, KameraKaresi, KanalIstek, SenaryoIstek, Mesaj, MesajIstek, Olay, Paket, Siginaklar, Sinyal, Taslak
@@ -438,7 +438,7 @@ portal = portal_modulu.Portal(yayinci.yayinla, portal_ilet)
 
 async def senaryo_mesaj(adim: senaryo_modulu.MesajAdimi):
     # Gercek dugum gibi sifrelenir ve ayni cozme yolundan gecer.
-    sayac = time.time_ns() // 1000
+    sayac = dugum_sayaci(adim.dugum)
     taslak = Taslak(id=f"{adim.dugum}-{sayac}", tur=adim.tur, kaynak=adim.dugum, hedef="merkez", ttl=4,
                     yuk=adim.yuk, gps=adim.gps, sayac=sayac)
     await paket_isle(app.state.sifreleyici.sifrele(taslak))
