@@ -122,6 +122,9 @@ class DugumOzellik(BaseModel):
     tur: Literal["dugum", "kamera", "mikrofon"]
     menzil_m: Annotated[float, Field(gt=0)] | None = None
     kaynak: Literal["olcum", "hesap", "tahmin"]
+    rol: Literal["merkez", "siginak", "aktarici"] | None = None
+    lora: bool = False
+    ad: str | None = None
 
 
 class Dugum(BaseModel):
