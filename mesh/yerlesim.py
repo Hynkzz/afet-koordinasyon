@@ -30,6 +30,9 @@ Z_95 = 1.645  # tek taraflı %95 için standart normal değer
 
 
 TASARIM_ENGEL_DB = 5.0
+# Bundan uzun kenarda BLE zinciri kurulmaz. 29 gerçek toplanma alanı 6 km'ye yayılınca zincir 100 atlamayı
+# aşıyor, TTL 16 ile merkeze varamıyor (olcumler/mesh-lora-omurga-2026-12-16.md). 600 m ~ 11 aktarıcı.
+BLE_EN_COK_M = 600.0
 
 
 def tasarim_menzili_m(engel_db=TASARIM_ENGEL_DB, hedef_pdr=0.95):
@@ -62,9 +65,11 @@ def nokta(lon, lat, ozellik):
             "properties": ozellik}
 
 
-def yerlestir(siginaklar, merkez=None, menzil_m=None, mevcut=None):
+def yerlestir(siginaklar, merkez=None, menzil_m=None, mevcut=None, ble_en_cok_m=BLE_EN_COK_M):
     """siginaklar: siginak.schema.json FeatureCollection. merkez: [boylam, enlem]; verilmezse kapasitesi en
-    büyük sığınak. Dönüş: dugum.schema.json FeatureCollection ve özet sözlüğü."""
+    büyük sığınak. ble_en_cok_m: bundan uzun ağaç kenarına aktarıcı konmaz; o uç LoRa ile bağlanır ve
+    her sığınak LoRa ağ geçidi olur. None: her kenar BLE zinciri (eski yerleşim).
+    Dönüş: dugum.schema.json FeatureCollection ve özet sözlüğü."""
     menzil_m = menzil_m or tasarim_menzili_m()
     aralik = menzil_m / 2
     sig = siginaklar["features"]
@@ -73,15 +78,20 @@ def yerlestir(siginaklar, merkez=None, menzil_m=None, mevcut=None):
     noktalar = [list(merkez)] + [f["geometry"]["coordinates"] for f in sig]
     ozellik = dict(tur="dugum", menzil_m=round(menzil_m), kaynak="hesap")
 
-    features = [nokta(*merkez, {"id": m.MERKEZ, **ozellik, "rol": "merkez", "ad": "Koordinasyon merkezi"})]
+    lora = {"lora": True} if ble_en_cok_m else {}
+    features = [nokta(*merkez, {"id": m.MERKEZ, **ozellik, "rol": "merkez", "ad": "Koordinasyon merkezi", **lora})]
     for k, f in enumerate(sig, start=1):
         features.append(nokta(*f["geometry"]["coordinates"],
-                              {"id": f"d{k}", **ozellik, "rol": "siginak", "ad": f["properties"].get("ad")}))
+                              {"id": f"d{k}", **ozellik, "rol": "siginak", "ad": f["properties"].get("ad"), **lora}))
     no = len(sig)
     toplam_kenar = 0.0
+    lora_kenar = 0
     for i, j in en_kucuk_agac(noktalar):
         a, b = noktalar[i], noktalar[j]
         uzunluk = mesafe_m(a, b)
+        if ble_en_cok_m and uzunluk > ble_en_cok_m:
+            lora_kenar += 1
+            continue
         toplam_kenar += uzunluk
         parca = max(1, math.ceil(uzunluk / aralik))
         for s in range(1, parca):
@@ -94,7 +104,9 @@ def yerlestir(siginaklar, merkez=None, menzil_m=None, mevcut=None):
         if f["properties"].get("tur") in ("kamera", "mikrofon"):
             features.append(f)
     ozet = {"menzil_m": menzil_m, "aralik_m": aralik, "siginak": len(sig), "aktarici": aktarici,
-            "dugum": len(sig) + aktarici + 1, "kenar_km": toplam_kenar / 1000, "merkez": merkez}
+            "dugum": len(sig) + aktarici + 1, "kenar_km": toplam_kenar / 1000, "merkez": merkez,
+            "lora_kenar": lora_kenar,
+            "lora_en_uzak_m": max(mesafe_m(merkez, f["geometry"]["coordinates"]) for f in sig) if lora else 0}
     return {"type": "FeatureCollection", "features": features}, ozet
 
 
@@ -119,7 +131,8 @@ def main():
     yaz(args.cikti, geojson)
     print(f"Tasarım menzili {ozet['menzil_m']:.0f} m (%95 alım, {TASARIM_ENGEL_DB:.0f} dB engel), aralık {ozet['aralik_m']:.0f} m")
     print(f"{ozet['siginak']} sığınak + {ozet['aktarici']} aktarıcı + merkez = {ozet['dugum']} düğüm, "
-          f"ağaç {ozet['kenar_km']:.2f} km. Yazıldı: {args.cikti}")
+          f"BLE zinciri {ozet['kenar_km']:.2f} km, LoRa ile bağlanan kenar {ozet['lora_kenar']}, "
+          f"merkeze en uzak geçit {ozet['lora_en_uzak_m']:.0f} m. Yazıldı: {args.cikti}")
 
 
 if __name__ == "__main__":

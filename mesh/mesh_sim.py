@@ -118,6 +118,7 @@ class Dugum:
     tekrar: TekrarKorumasi = field(default_factory=TekrarKorumasi)
     lat: float | None = None                               # gerçek yerleşimden geldiyse konum
     lon: float | None = None
+    lora: bool = False                                     # LoRa ağ geçidi: aldığını merkeze LoRa ile iletir
 
 
 class Simulasyon:
@@ -164,6 +165,9 @@ class Simulasyon:
         self.yayin = 0                        # havaya çıkan iletim sayısı (ilk gönderimler dahil)
         self.bastirilan = 0                   # bastırma yüzünden yapılmayan yeniden yayın sayısı
         self.son_zaman = 0.0                  # işlenen son olayın zamanı
+        # Toplanma alanlarındaki LoRa ağ geçitleri merkeze giden paketi BLE'den alıp LoRa'ya verir.
+        self.gecitler = {k for k, d in self.dugumler.items() if d.lora and k != merkez}
+        self.gecide_ulasan = []               # (varış zamanı, şifreli paket, geçit kimliği)
 
     def _sira(self):
         self.sayac += 1
@@ -237,6 +241,8 @@ class Simulasyon:
             return
 
         kimlik = paket["id"]
+        if alici.kimlik in self.gecitler:
+            self.gecide_ulasan.append((zaman, paket, alici.kimlik))
         if kimlik not in self.ulasan:
             _, _, ttl0 = self.gonderilen[kimlik]
             self.ulasan[kimlik] = (zaman, ttl0 - paket["ttl"] + 1)
@@ -268,7 +274,7 @@ class Simulasyon:
                 continue
             alici.gorulen.add(paket["id"])
 
-            hedefte = paket["hedef"] == alici.kimlik
+            hedefte = paket["hedef"] == alici.kimlik or (paket["hedef"] == self.merkez and alici.kimlik in self.gecitler)
             if hedefte:
                 self._teslim_et(alici, paket, zaman)
 
@@ -384,13 +390,14 @@ def yerlesim_oku(yol):
     """dugum.schema.json biçimindeki GeoJSON'dan (Bilgisayar deposunda data/dugumler.geojson) mesh
     düğümlerini okur. Kamera ve mikrofon atlanır. Koordinatlar yerel düzleme (metre) çevrilir."""
     veri = json.loads(Path(yol).read_text(encoding="utf-8"))
-    noktalar = [(f["properties"]["id"], *f["geometry"]["coordinates"]) for f in veri["features"]
-                if f["properties"].get("tur", "dugum") == "dugum"]
-    lat0 = statistics.mean(lat for _, _, lat in noktalar)
-    lon0 = statistics.mean(lon for _, lon, _ in noktalar)
+    noktalar = [(f["properties"]["id"], *f["geometry"]["coordinates"], f["properties"].get("lora", False))
+                for f in veri["features"] if f["properties"].get("tur", "dugum") == "dugum"]
+    lat0 = statistics.mean(lat for _, _, lat, _ in noktalar)
+    lon0 = statistics.mean(lon for _, lon, _, _ in noktalar)
     kx = 111_320 * math.cos(math.radians(lat0))
     ky = 110_574
-    return [Dugum(k, (lon - lon0) * kx, (lat - lat0) * ky, lat=lat, lon=lon) for k, lon, lat in noktalar]
+    return [Dugum(k, (lon - lon0) * kx, (lat - lat0) * ky, lat=lat, lon=lon, lora=lora)
+            for k, lon, lat, lora in noktalar]
 
 
 def akis_uret(dugum_sayisi=30, sos_sayisi=50, alan_m=600.0, engel_db=0.0, anahtar=None, baslangic=None,
@@ -427,11 +434,63 @@ def akis_uret(dugum_sayisi=30, sos_sayisi=50, alan_m=600.0, engel_db=0.0, anahta
         sim.gonder(kaynak.kimlik, MERKEZ, rnd.choice(YUKLER[tur]), tur=tur, zaman=i * aralik_s, ttl=ttl, gps=gps)
     sim.calistir()
 
-    paketler = [{"t_s": round(z, 6), "zaman": iso(z), "paket": p}
-                for z, p in sorted(sim.merkeze_ulasan, key=lambda x: x[0])]
+    ilk = {}
+    for z, p in sim.merkeze_ulasan + lora_ilet(sim, engel_db):
+        if p["id"] not in ilk or z < ilk[p["id"]][0]:
+            ilk[p["id"]] = (z, p)
+    paketler = [{"t_s": round(z, 6), "zaman": iso(z), "paket": p} for z, p in sorted(ilk.values(), key=lambda x: x[0])]
     pil0 = {d.kimlik: round(rnd.uniform(40, 100), 1) for d in dugumler}
     sinyaller = [{"t_s": round(z, 6), "zaman": iso(z), **s} for z, s in sim.sinyal_kayitlari(sim.son_zaman, pil0)]
     return paketler, sinyaller
+
+
+LORA_SF = 8                       # server/kanal.py: 222 bayt SF8'de 615 ms
+# Geçitler 869,40-869,65 MHz alt bandında (ERC/REC 70-03 g3: 500 mW e.r.p., %10 görev çevrimi, tek kanal).
+# 868,0-868,6 MHz'teki %1'de 180 baytlık paketten sonra geçit ~60 sn susuyor; 29 geçitli yerleşimde
+# kuyruk dakikalarca birikti (scripts/mesh_lora_olc.py).
+LORA_GOREV_CEVRIMI = 0.10
+LORA_TX_DBM = 27.0
+LORA_KANAL = 1
+LORA_BEKLEME_S = 1.0              # göndermeden önce rastgele bekleme (en çok, sn)
+
+
+def lora_ilet(sim, engel_db=0.0):
+    """Geçitlere ulaşan paketleri merkeze tek LoRa atlamasıyla iletir. Dönüş: [(varış zamanı, paket)].
+
+    Paketi duyan geçitlerden rastgele beklemesi ilk biten iletir, ötekiler vazgeçer. Yayın süresi SX1276
+    formülünden; görev çevrimi d iken T süren paketten sonra geçit T·(1/d - 1) susar, sıradaki paket bekler.
+    Alım: kanal_butcesi'ndeki LoRa bağlantı bütçesi, BLE ile aynı log-mesafe + gölgeleme modeli. Aynı
+    kanalda zamanı çakışan iki iletim merkezde ikisi birden bozulur (ALOHA).
+    """
+    import kanal_butcesi as kb  # kanal_butcesi bu modülü içe aktarır; döngü olmasın diye burada
+
+    if not sim.gecide_ulasan or sim.merkez not in sim.dugumler:
+        return []
+    m = sim.dugumler[sim.merkez]
+    # Paketi duyan her geçit rastgele bekler; ilk başlayanın iletimini duyan öteki geçitler vazgeçer
+    # (BLE'deki bastırmanın LoRa karşılığı; geçitler arası mesafe LoRa menzilinin çok altında).
+    ilk = {}
+    for z, paket, g in sim.gecide_ulasan:
+        bas = z + random.uniform(0, LORA_BEKLEME_S)
+        if paket["id"] not in ilk or bas < ilk[paket["id"]][0]:
+            ilk[paket["id"]] = (bas, paket, g)
+    sira = {g: i for i, g in enumerate(sorted(sim.gecitler))}
+    serbest = defaultdict(float)
+    iletimler = []
+    for z, paket, g in sorted(ilk.values(), key=lambda x: x[0]):
+        d = sim.dugumler[g]
+        sure = kb.lora_sure_s(kb.sunucu_boyutu(paket), LORA_SF)
+        bas = max(z, serbest[g])
+        serbest[g] = bas + sure / LORA_GOREV_CEVRIMI
+        kayip = kb.LORA_PL0_DB + 10 * UST * math.log10(max(math.hypot(d.x - m.x, d.y - m.y), 1.0)) + engel_db
+        alindi = LORA_TX_DBM - kayip + random.gauss(0, GOLGE_DB) >= kb.LORA_HASSASIYET[LORA_SF]
+        iletimler.append((bas, bas + sure, sira[g] % LORA_KANAL, paket, alindi))
+    sonuc = []
+    for i, (bas, bit, kanal, paket, alindi) in enumerate(iletimler):
+        cakisma = any(k == kanal and b < bit and bas < e for j, (b, e, k, _, _) in enumerate(iletimler) if j != i)
+        if alindi and not cakisma:
+            sonuc.append((bit, paket))
+    return sonuc
 
 
 def sunucu_reddeder(paketler):
