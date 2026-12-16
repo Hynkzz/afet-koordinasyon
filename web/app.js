@@ -167,6 +167,43 @@ L.control.layers(null, {
 }).addTo(harita);
 const dugumIsaretleri = new Map();
 
+// Zoom'da piksel boyutu sabit kalsin ve setStyle calissin diye kare isaret CircleMarker'dan turer.
+const KareIsaret = L.CircleMarker.extend({
+  _updatePath() {
+    const p = this._point;
+    const r = Math.max(Math.round(this._radius), 1);
+    this._parts = this._empty() ? [] : [[
+      L.point(p.x - r, p.y - r),
+      L.point(p.x + r, p.y - r),
+      L.point(p.x + r, p.y + r),
+      L.point(p.x - r, p.y + r),
+    ]];
+    this._renderer._updatePoly(this, true);
+  },
+  _containsPoint(p) {
+    const r = this._radius + this._clickTolerance();
+    return Math.abs(p.x - this._point.x) <= r && Math.abs(p.y - this._point.y) <= r;
+  },
+});
+
+function dugumIsareti(lat, lon, p) {
+  const stil = { color: renk.panel, weight: 2, fillColor: renk.notr, fillOpacity: 1 };
+  if (p.rol === "merkez") {
+    return new KareIsaret([lat, lon], { ...stil, radius: 9 })
+      .bindPopup(popup([["Koordinasyon merkezi"], [null, "LoRa ve BLE ağ geçidi"]]));
+  }
+  if (p.rol === "siginak" && p.lora) {
+    return new KareIsaret([lat, lon], { ...stil, radius: 6 })
+      .bindPopup(popup([
+        [p.ad ? "LoRa ağ geçidi · " + p.ad : "LoRa ağ geçidi"],
+        [null, "Düğüm " + p.id],
+        [null, "BLE menzili: " + p.menzil_m + " m"],
+      ]));
+  }
+  return L.circleMarker([lat, lon], { ...stil, radius: 5 })
+    .bindPopup(popup([["Düğüm " + p.id], [null, "Menzil: " + p.menzil_m + " m (" + p.kaynak + ")"]]));
+}
+
 fetch("/api/dugumler")
   .then((c) => c.json())
   .then((veri) => {
@@ -176,9 +213,7 @@ fetch("/api/dugumler")
       if (p.tur === "dugum") {
         L.circle([lat, lon], { radius: p.menzil_m, color: renk.notr, weight: 1, dashArray: "4 4", fillOpacity: 0.06 })
           .addTo(katman.kapsama);
-        const m = L.circleMarker([lat, lon], { radius: 5, color: renk.panel, weight: 2, fillColor: renk.notr, fillOpacity: 1 })
-          .bindPopup(popup([["Düğüm " + p.id], [null, "Menzil: " + p.menzil_m + " m (" + p.kaynak + ")"]]))
-          .addTo(katman.dugum);
+        const m = dugumIsareti(lat, lon, p).addTo(katman.dugum);
         dugumIsaretleri.set(p.id, m);
       } else {
         L.circleMarker([lat, lon], { radius: 4, color: "#fff", weight: 1, fillColor: renk["yazi-3"], fillOpacity: 1 })
