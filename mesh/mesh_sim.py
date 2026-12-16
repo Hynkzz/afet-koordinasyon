@@ -168,6 +168,8 @@ class Simulasyon:
         # Toplanma alanlarındaki LoRa ağ geçitleri merkeze giden paketi BLE'den alıp LoRa'ya verir.
         self.gecitler = {k for k, d in self.dugumler.items() if d.lora and k != merkez}
         self.gecide_ulasan = []               # (varış zamanı, şifreli paket, geçit kimliği)
+        self.alim_gonderen = {}               # alım kimliği -> yayını yapan düğüm
+        self.ebeveyn = {}                     # (düğüm, paket id) -> paketi ilk kez kimden aldı (paket yolu için)
 
     def _sira(self):
         self.sayac += 1
@@ -198,6 +200,7 @@ class Simulasyon:
                 self.rssi[d.kimlik].append(rssi)
                 baslangic = zaman + ATLAMA_S
                 rid = self._planla(baslangic + sure, d.kimlik, paket, baslangic)
+                self.alim_gonderen[rid] = gonderen_kimlik
                 self.alim_kaydi[d.kimlik].append((baslangic + sure, rssi, rid))
 
     def gonder(self, kaynak, hedef, yuk, tur="hazir_mesaj", zaman=0.0, ttl=VARSAYILAN_TTL, gps=None):
@@ -221,7 +224,10 @@ class Simulasyon:
         self.paketler[kimlik] = paket
         self.gonderilen[kimlik] = (zaman, hedef, ttl)
         self.dugumler[kaynak].gorulen.add(kimlik)
-        self._yayinla(kaynak, paket, zaman)
+        if kaynak in self.gecitler and hedef == self.merkez:
+            self.gecide_ulasan.append((zaman, paket, kaynak))  # geçidin kendi mesajı doğrudan LoRa'ya
+        else:
+            self._yayinla(kaynak, paket, zaman)
         return kimlik
 
     def _teslim_et(self, alici, paket, zaman):
@@ -273,6 +279,7 @@ class Simulasyon:
             if paket["id"] in alici.gorulen:
                 continue
             alici.gorulen.add(paket["id"])
+            self.ebeveyn[(dugum_kimlik, paket["id"])] = self.alim_gonderen[rid]
 
             hedefte = paket["hedef"] == alici.kimlik or (paket["hedef"] == self.merkez and alici.kimlik in self.gecitler)
             if hedefte:
@@ -282,6 +289,13 @@ class Simulasyon:
                 yeni = {**paket, "ttl": paket["ttl"] - 1}
                 yayin_zamani = zaman + random.uniform(*self.yeniden_yayin_s)
                 heapq.heappush(self.kuyruk, (yayin_zamani, self._sira(), "yayin", dugum_kimlik, yeni))
+
+    def yol(self, dugum, paket_id):
+        """Paketin kaynaktan bu düğüme ilk kopyasıyla geldiği düğüm zinciri (kaynak başta)."""
+        zincir = [dugum]
+        while (zincir[-1], paket_id) in self.ebeveyn:
+            zincir.append(self.ebeveyn[(zincir[-1], paket_id)])
+        return zincir[::-1]
 
     def mod(self, dugum, t):
         """Düğüm SOS gönderdiği ya da aktardığı andan ACIL_SURE_S boyunca acil moddadır."""
@@ -435,10 +449,13 @@ def akis_uret(dugum_sayisi=30, sos_sayisi=50, alan_m=600.0, engel_db=0.0, anahta
     sim.calistir()
 
     ilk = {}
-    for z, p in sim.merkeze_ulasan + lora_ilet(sim, engel_db):
+    for z, p in sim.merkeze_ulasan:
+        ilk[p["id"]] = (z, p, {"yol": sim.yol(sim.merkez, p["id"])})
+    for z, p, g in lora_ilet(sim, engel_db):
         if p["id"] not in ilk or z < ilk[p["id"]][0]:
-            ilk[p["id"]] = (z, p)
-    paketler = [{"t_s": round(z, 6), "zaman": iso(z), "paket": p} for z, p in sorted(ilk.values(), key=lambda x: x[0])]
+            ilk[p["id"]] = (z, p, {"yol": sim.yol(g, p["id"]) + [sim.merkez], "lora_gecit": g})
+    paketler = [{"t_s": round(z, 6), "zaman": iso(z), "paket": p, **iz}
+                for z, p, iz in sorted(ilk.values(), key=lambda x: x[0])]
     pil0 = {d.kimlik: round(rnd.uniform(40, 100), 1) for d in dugumler}
     sinyaller = [{"t_s": round(z, 6), "zaman": iso(z), **s} for z, s in sim.sinyal_kayitlari(sim.son_zaman, pil0)]
     return paketler, sinyaller
@@ -456,7 +473,7 @@ LORA_BEKLEME_S = 1.0              # göndermeden önce rastgele bekleme (en çok
 
 
 def lora_ilet(sim, engel_db=0.0):
-    """Geçitlere ulaşan paketleri merkeze tek LoRa atlamasıyla iletir. Dönüş: [(varış zamanı, paket)].
+    """Geçitlere ulaşan paketleri merkeze tek LoRa atlamasıyla iletir. Dönüş: [(varış zamanı, paket, geçit)].
 
     Paketi duyan geçitlerden rastgele beklemesi ilk biten iletir, ötekiler vazgeçer. Yayın süresi SX1276
     formülünden; görev çevrimi d iken T süren paketten sonra geçit T·(1/d - 1) susar, sıradaki paket bekler.
@@ -477,7 +494,7 @@ def lora_ilet(sim, engel_db=0.0):
             ilk[paket["id"]] = (bas, paket, g)
     sira = {g: i for i, g in enumerate(sorted(sim.gecitler))}
     serbest = defaultdict(float)
-    iletimler = []
+    iletimler, gecitler = [], []
     for z, paket, g in sorted(ilk.values(), key=lambda x: x[0]):
         d = sim.dugumler[g]
         sure = kb.lora_sure_s(kb.sunucu_boyutu(paket), LORA_SF)
@@ -486,11 +503,12 @@ def lora_ilet(sim, engel_db=0.0):
         kayip = kb.LORA_PL0_DB + 10 * UST * math.log10(max(math.hypot(d.x - m.x, d.y - m.y), 1.0)) + engel_db
         alindi = LORA_TX_DBM - kayip + random.gauss(0, GOLGE_DB) >= kb.LORA_HASSASIYET[LORA_SF]
         iletimler.append((bas, bas + sure, sira[g] % LORA_KANAL, paket, alindi))
+        gecitler.append(g)
     sonuc = []
     for i, (bas, bit, kanal, paket, alindi) in enumerate(iletimler):
         cakisma = any(k == kanal and b < bit and bas < e for j, (b, e, k, _, _) in enumerate(iletimler) if j != i)
         if alindi and not cakisma:
-            sonuc.append((bit, paket))
+            sonuc.append((bit, paket, gecitler[i]))
     return sonuc
 
 
