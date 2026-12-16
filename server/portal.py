@@ -202,6 +202,8 @@ class Portal:
         kayit = self.kayitlar[kod]
         metin = f"{DURUMLAR[kayit['durum']][0]}. {kayit['mesaj']}".strip()
         sonuc, yontem = await llm.triyaj(metin, kayit["kisi"], kayit["yarali"], sos=kayit["tur"] == "SOS")
+        if kod not in self.kayitlar:
+            return  # LLM beklenirken kuyruk temizlendi; silinen kayit geri yazilmasin
         kayit["triyaj"] = sonuc.model_dump() | {"yontem": yontem}
         # Ayrinti ve triyaj eklenmis hali yeniden gonderilir.
         kayit["iletim"] = await self.ilet(kayit["tur"], iletim_metni(kayit), kayit["gps"])

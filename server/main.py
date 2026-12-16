@@ -505,6 +505,7 @@ async def senaryo_baslat(istek: SenaryoIstek) -> dict:
         vakalar.temizle()
         portal.kayitlar.clear()
         portal.son_cagri.clear()
+        portal.asilsiz_cihaz.clear()
         yayinci.son_yayinlar.clear()
         sim_yikik.clear()
         yayinci.gecmis.clear()

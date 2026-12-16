@@ -218,3 +218,18 @@ def test_ayrintidan_sonra_triyaj_guncellenir(ortam, monkeypatch):
     assert paketler[-1] == {"tip": "vaka", "veri": paketler[-1]["veri"]}
     assert paketler[-1]["veri"]["oncelik"] == 1
     assert nesne.kayitlar[kod]["triyaj"]["oncelik"] == 1
+
+
+def test_temizlenen_kayit_triyaj_bitince_geri_gelmez(ortam, monkeypatch):
+    istemci, nesne, _ = ortam
+    kod = cagri(istemci, "yarali")
+
+    async def yavas_triyaj(metin, kisi, yarali, sos):
+        nesne.kayitlar.clear()  # LLM beklenirken kuyruk temizlendi
+        nesne.vakalar.temizle()
+        return portal_modulu.llm.kural_triyaj(metin, sos=sos), "kural"
+
+    monkeypatch.setattr(portal_modulu.llm, "triyaj", yavas_triyaj)
+    istemci.post(f"/portal/ayrinti/{kod}", data={"mesaj": "yardim"})
+    assert kod not in nesne.kayitlar
+    assert istemci.get("/api/kuyruk").json()["kuyruk"] == []
