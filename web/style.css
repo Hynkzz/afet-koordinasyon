@@ -91,6 +91,11 @@ h3 .ek { color: var(--yazi-3); }
 .grafik { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .tuval { flex: 1; min-height: 0; position: relative; }
 
+#kamera-sekmeler { padding: 4px 10px; border-bottom: 1px solid var(--cizgi); overflow-x: auto; white-space: nowrap; }
+#kamera-sekmeler button { flex: 0 0 auto; }
+#kamera-sekmeler button.bayat { opacity: 0.45; }
+.yangin { color: var(--kritik); }
+
 #kamera, #harita { position: absolute; inset: 0; width: 100%; height: 100%; }
 #harita { background: var(--zemin); }
 
