@@ -24,7 +24,7 @@ export async function olustur(tuval) {
   const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const sahne = new THREE.Scene();
   sahne.background = new THREE.Color(0xb9c6d2);
@@ -85,10 +85,11 @@ export async function olustur(tuval) {
   }
   setInterval(yoklaSunucu, 500);
 
-  const saat = new THREE.Clock();
+  const saat = new THREE.Timer();
   renderer.setAnimationLoop(() => {
+    saat.update();
     const dt = Math.min(saat.getDelta(), 0.1);
-    const t = saat.elapsedTime;
+    const t = saat.getElapsed();
     for (const f of ortak.herKare) f(dt, t);
     kontrol.update();
     renderer.render(sahne, kamera);
