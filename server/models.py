@@ -31,12 +31,18 @@ class Olay(Sema):
     guven: Oran
     zaman: AwareDatetime
     kutu: Kutu | None = None
+    gps: Gps | None = None
 
     @model_validator(mode="after")
     def vurusta_kutu_olmaz(self):
         if self.etiket == "vurus" and self.kutu is not None:
             raise ValueError("vurus olayinda kutu olmaz")
         return self
+
+
+class SahneKaresi(Sema):
+    jpeg: Annotated[str, Field(min_length=1, max_length=600_000)]
+    poz: dict | None = None
 
 
 class Gps(Sema):
