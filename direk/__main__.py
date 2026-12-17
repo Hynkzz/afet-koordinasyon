@@ -1,7 +1,7 @@
 """Sanal direk kamerasi: kurulumu yapar, her karede binalari izler, degisen binayi sunucuya bildirir.
 
 Gercek kamera yok; kareler direk.goruntu ile uretilir. Hangi binanin yikildigini yalnizca goruntu
-uretim bilir (sunucudaki /api/sim/binalar, senaryodan beslenir); tespit tarafi yalnizca kareye bakar.
+uretimi bilir (sunucudaki /api/sim/binalar, senaryodan beslenir); tespit tarafi yalnizca kareye bakar.
   python -m direk --sunucu http://127.0.0.1:8000 --kare
 """
 import argparse
@@ -27,7 +27,6 @@ DIREK_YUKSEKLIK = 512
 
 
 def islenmeli(no: int, son_no: int | None, sarsinti: bool) -> bool:
-    """Kare islenmeli mi? Ayni no tekrar gelirse veya sarsinti varsa atla."""
     return not sarsinti and no != son_no
 
 
@@ -59,7 +58,6 @@ def kare_jpeg(kare: np.ndarray, kurulum, bildirilen: dict[int, str]) -> str:
 
 
 def bildir(sunucu: str, ad: str, degisimler: list[dict]) -> None:
-    """Tespit edilen degisikleri sunucuya gonder."""
     for d in degisimler:
         log.info("Bina %s: %s (guven %.2f, gorunen %%%d)", d["kimlik"], d["durum"], d["guven"],
                  round(d["gorunurluk"] * 100))
@@ -69,7 +67,6 @@ def bildir(sunucu: str, ad: str, degisimler: list[dict]) -> None:
 
 
 def kare_cek(sunucu: str, ad: str) -> dict | None:
-    """Sahne karesini cek, yoksa None."""
     try:
         return istek(sunucu, f"/api/sahne/kare/{ad}")
     except OSError:
@@ -77,7 +74,6 @@ def kare_cek(sunucu: str, ad: str) -> dict | None:
 
 
 def sarsinti_cek(sunucu: str) -> bool:
-    """Sahne sarsinti durumunu cek."""
     try:
         return istek(sunucu, "/api/sahne/durum").get("sarsinti", False)
     except OSError:
@@ -85,7 +81,6 @@ def sarsinti_cek(sunucu: str) -> bool:
 
 
 def jpeg_coz(jpeg_b64: str) -> np.ndarray:
-    """Base64 JPEG'i RGB numpy dizisine coz."""
     import cv2
     veri = base64.b64decode(jpeg_b64)
     dizi = np.frombuffer(veri, dtype=np.uint8)
@@ -94,7 +89,6 @@ def jpeg_coz(jpeg_b64: str) -> np.ndarray:
 
 
 def sahne_kurulum(secim, direk: Direk, binalar_geojson: dict):
-    """Sahne modu icin referans kareleri topla ve kurulum yap."""
     log.info("Sahne modu: kareler bekleniyor (%s)...", secim.ad)
     referans_kareler = []
     son_no = None
@@ -136,7 +130,6 @@ def sahne_kurulum(secim, direk: Direk, binalar_geojson: dict):
 
 
 def sahne_dongu(secim, direk: Direk, kurulum, tespitci, sira_no: dict):
-    """Sahne modu ana dongusu."""
     son_no = None
     sarsinti_loglandi = False
     while True:
@@ -174,7 +167,6 @@ def sahne_dongu(secim, direk: Direk, kurulum, tespitci, sira_no: dict):
 
 
 def sentetik_dongu(secim, direk: Direk, binalar_geojson: dict):
-    """Sentetik mod (eski davranis)."""
     kurulum = kur(direk, binalar_geojson)
     izlenen = sum(b["piksel"] >= 200 for b in kurulum.binalar)
     log.info("Kurulum: menzilde %d bina, %d bina izleniyor", len(kurulum.liste), izlenen)
