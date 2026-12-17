@@ -2,12 +2,13 @@
 // Sutun = kuzeyden saat yonunde aci, satir = +8 dereceden -60 dereceye egim. Tespit programi
 // piksel -> bina haritasini bu izdusumle kurulumda cikarir; kare ona birebir oturmazsa her bina "degisti" gorunur.
 import * as THREE from "three";
-import { DIREK } from "./sahne.js";
+import { DIREKLER, DIREK_YUKSEKLIK } from "./sahne.js";
 
 const GENISLIK = 2048, YUKSEKLIK = 512;
 const UST_DERECE = 8, ALT_DERECE = -60;
 const MENZIL_M = 250;  // geometri.py Direk.menzil_m
-const ARALIK_SN = 1;
+// Her turda tek direk cizilir; 9 direkle her direk ~2,3 sn'de bir kare gonderir.
+const TUR_MS = 250;
 
 const golgeleyici = {
   uniforms: { kup: { value: null }, ust: { value: THREE.MathUtils.degToRad(UST_DERECE) },
@@ -29,7 +30,6 @@ export function kur(ortak) {
   const { renderer, sahne } = ortak;
   const kupHedef = new THREE.WebGLCubeRenderTarget(1536);
   const kupKamera = new THREE.CubeCamera(0.5, 2000, kupHedef);
-  kupKamera.position.set(0, DIREK.yukseklik, 0);
 
   const malzeme = new THREE.ShaderMaterial({ ...golgeleyici, uniforms: THREE.UniformsUtils.clone(golgeleyici.uniforms) });
   malzeme.uniforms.kup.value = kupHedef.texture;
@@ -44,7 +44,8 @@ export function kur(ortak) {
   const tuval = new OffscreenCanvas(GENISLIK, YUKSEKLIK);
   const baglam = tuval.getContext("2d");
 
-  function ciz(hedef = hedefRenk) {
+  function ciz(direk, hedef = hedefRenk) {
+    kupKamera.position.set(direk.x, DIREK_YUKSEKLIK, direk.z);
     kupKamera.update(renderer, sahne);
     const onceki = renderer.getRenderTarget();
     renderer.setRenderTarget(hedef);
@@ -58,47 +59,44 @@ export function kur(ortak) {
     baglam.putImageData(resim, 0, 0);
   }
 
-  // Direk kendi direğini ve kamera kutusunu gormemeli.
-  function gizleVeCiz(gizlenecek) {
-    const eski = gizlenecek.map((n) => n.visible);
-    gizlenecek.forEach((n) => (n.visible = false));
-    ciz();
-    gizlenecek.forEach((n, i) => (n.visible = eski[i]));
-  }
-
-  async function gonder() {
-    const direk = sahne.getObjectByName("direk");
-    gizleVeCiz(direk ? [direk] : []);
+  // Direk kendi direğini ve kamera kutusunu gormemeli; obur direkler gercekte de gorunur.
+  async function gonder(direk) {
+    const kendi = sahne.getObjectByName("direk:" + direk.ad);
+    if (kendi) kendi.visible = false;
+    ciz(direk);
+    if (kendi) kendi.visible = true;
     const blob = await tuval.convertToBlob({ type: "image/jpeg", quality: 0.92 });
     const jpeg = await new Promise((tamam) => {
       const okuyucu = new FileReader();
       okuyucu.onload = () => tamam(okuyucu.result.split(",")[1]);
       okuyucu.readAsDataURL(blob);
     });
-    await fetch("/api/sahne/kare/direk1", {
+    await fetch("/api/sahne/kare/" + direk.ad, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jpeg, poz: { lat: DIREK.lat, lon: DIREK.lon, yukseklik_m: DIREK.yukseklik } }),
+      body: JSON.stringify({ jpeg, poz: { lat: direk.lat, lon: direk.lon, yukseklik_m: DIREK_YUKSEKLIK } }),
     });
   }
 
-  let mesgul = false;
+  let mesgul = false, sira = 0;
   setInterval(async () => {
     if (mesgul) return;
     mesgul = true;
-    try { await gonder(); } catch { /* sunucu yoksa bir sonraki turda denenir */ }
+    const direk = DIREKLER[sira++ % DIREKLER.length];
+    try { await gonder(direk); } catch { /* sunucu yoksa bir sonraki turda denenir */ }
     mesgul = false;
-  }, ARALIK_SN * 1000);
+  }, TUR_MS);
 
   // Hizalama olcumu icin: binalar sira numarasiyla boyanir, geri kalan her sey gizlenir.
   // Renk = sira + 1 (R + 256 G); zemin ve gok 0.
-  ortak.panoramaEtiket = () => {
+  ortak.panoramaEtiket = (ad = "direk5") => {
+    const direk = DIREKLER.find((d) => d.ad === ad);
     const ids = [];
     const eskiMalzeme = new Map();
     const gorunur = new Map();
     sahne.traverse((n) => gorunur.set(n, n.visible));
     for (const n of sahne.children) n.visible = false;
     for (const [id, { grup, bina }] of ortak.binaNesne) {
-      if (Math.hypot(bina.merkez.x, bina.merkez.z) > MENZIL_M) continue;
+      if (Math.hypot(bina.merkez.x - direk.x, bina.merkez.z - direk.z) > MENZIL_M) continue;
       ids.push(id);
       const renk = new THREE.Color().setRGB((ids.length % 256) / 255, Math.floor(ids.length / 256) / 255, 0,
                                              THREE.LinearSRGBColorSpace);
@@ -109,7 +107,7 @@ export function kur(ortak) {
     const eskiArka = sahne.background, eskiSis = sahne.fog;
     sahne.background = new THREE.Color(0, 0, 0);
     sahne.fog = null;
-    ciz(hedefEtiket);
+    ciz(direk, hedefEtiket);
     sahne.background = eskiArka;
     sahne.fog = eskiSis;
     for (const [n, m] of eskiMalzeme) n.material = m;

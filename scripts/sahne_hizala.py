@@ -1,9 +1,9 @@
 """3D sahnenin direk panoramasi direk/geometri.py izdusumune oturuyor mu: piksel piksel bina etiketi karsilastirmasi.
 
 Etiket dosyasi tarayicida uretilir: sahne acikken konsolda
-  copy(JSON.stringify(ortak.panoramaEtiket()))
+  copy(JSON.stringify(ortak.panoramaEtiket("direk5")))
 ciktisi bir dosyaya yapistirilir. Sonra:
-  python -m scripts.sahne_hizala etiket.json
+  python -m scripts.sahne_hizala etiket.json --lat 39.8212179 --lon 34.8090527
 Uyum: en az birinde bina olan pikseller icinde iki haritanin ayni binayi (ya da ayni "bina yok"u) gostermesi.
 """
 import argparse
@@ -19,13 +19,15 @@ def main():
     ayrac = argparse.ArgumentParser()
     ayrac.add_argument("etiket")
     ayrac.add_argument("--binalar", default=str(KOK / "data" / "binalar.geojson"))
+    ayrac.add_argument("--lat", type=float, required=True)
+    ayrac.add_argument("--lon", type=float, required=True)
     secim = ayrac.parse_args()
 
     with open(secim.etiket, encoding="utf-8") as f:
         sahne = json.load(f)
     with open(secim.binalar, encoding="utf-8") as f:
         binalar = json.load(f)
-    direk = Direk(39.8216, 34.8075, 25.0)
+    direk = Direk(secim.lat, secim.lon, 25.0)
     gorus = gor(direk, prizmalar(binalar, direk))
 
     yuk, gen = gorus.etiket.shape

@@ -1,22 +1,37 @@
 // Ortak sahne: renderer, isik, zemin, kamera ve sunucu durumu. Diger moduller kur(ortak) ile buna eklenir.
-// Koordinat: x = dogu, y = yukari, z = guney (metre, direk dibi orijin). Kuzey -z yonundedir.
+// Koordinat: x = dogu, y = yukari, z = guney (metre, orta direk dibi orijin). Kuzey -z yonundedir.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const DUNYA_YARICAP_M = 6371000;
-// direk/__main__.py varsayilanlari ile ayni olmali: panorama hizalamasi buna dayanir.
-export const DIREK = { lat: 39.8216, lon: 34.8075, yukseklik: 25.0 };
-export const MENZIL_M = 400;
+// Direk yerlesim analizinin (data/direk_yerlesim.geojson) 100 m'lik aday izgarasindan 200 m arali 3x3.
+// Gercek 30 direklik yerlesimden sik: menziller ortusur, ayni bina birden fazla direkten gorulur.
+// direk programi her direk icin ayni lat/lon ile calistirilmali; panorama hizalamasi buna dayanir.
+export const DIREKLER = [
+  { ad: "direk1", lat: 39.8230145, lon: 34.8067137 },
+  { ad: "direk2", lat: 39.8230145, lon: 34.8090527 },
+  { ad: "direk3", lat: 39.8230145, lon: 34.8113917 },
+  { ad: "direk4", lat: 39.8212179, lon: 34.8067137 },
+  { ad: "direk5", lat: 39.8212179, lon: 34.8090527 },
+  { ad: "direk6", lat: 39.8212179, lon: 34.8113917 },
+  { ad: "direk7", lat: 39.8194212, lon: 34.8067137 },
+  { ad: "direk8", lat: 39.8194212, lon: 34.8090527 },
+  { ad: "direk9", lat: 39.8194212, lon: 34.8113917 },
+];
+export const DIREK_YUKSEKLIK = 25.0;
+const MERKEZ = DIREKLER[4];
+// Direk menzili 250 m; kenardaki binalar da arka plan olarak gorunsun diye biraz fazlasi cizilir.
+export const MENZIL_M = 300;
 
 export function yerel(lon, lat) {
-  const x = THREE.MathUtils.degToRad(lon - DIREK.lon) * DUNYA_YARICAP_M * Math.cos(THREE.MathUtils.degToRad(DIREK.lat));
-  const kuzey = THREE.MathUtils.degToRad(lat - DIREK.lat) * DUNYA_YARICAP_M;
+  const x = THREE.MathUtils.degToRad(lon - MERKEZ.lon) * DUNYA_YARICAP_M * Math.cos(THREE.MathUtils.degToRad(MERKEZ.lat));
+  const kuzey = THREE.MathUtils.degToRad(lat - MERKEZ.lat) * DUNYA_YARICAP_M;
   return { x, z: -kuzey };
 }
 
 export function enlemBoylam(x, z) {
-  const lat = DIREK.lat + THREE.MathUtils.radToDeg(-z / DUNYA_YARICAP_M);
-  const lon = DIREK.lon + THREE.MathUtils.radToDeg(x / (DUNYA_YARICAP_M * Math.cos(THREE.MathUtils.degToRad(DIREK.lat))));
+  const lat = MERKEZ.lat + THREE.MathUtils.radToDeg(-z / DUNYA_YARICAP_M);
+  const lon = MERKEZ.lon + THREE.MathUtils.radToDeg(x / (DUNYA_YARICAP_M * Math.cos(THREE.MathUtils.degToRad(MERKEZ.lat))));
   return { lat, lon };
 }
 
@@ -28,30 +43,31 @@ export async function olustur(tuval) {
 
   const sahne = new THREE.Scene();
   sahne.background = new THREE.Color(0xb9c6d2);
-  sahne.fog = new THREE.Fog(0xb9c6d2, 300, 900);
+  sahne.fog = new THREE.Fog(0xb9c6d2, 450, 1200);
   sahne.add(new THREE.HemisphereLight(0xdde6f0, 0x6b6355, 1.1));
   const gunes = new THREE.DirectionalLight(0xfff2e0, 2.4);
   gunes.position.set(150, 250, 80);
   gunes.castShadow = true;
-  Object.assign(gunes.shadow.camera, { left: -MENZIL_M, right: MENZIL_M, top: MENZIL_M, bottom: -MENZIL_M, far: 800 });
+  Object.assign(gunes.shadow.camera, { left: -550, right: 550, top: 550, bottom: -550, far: 1000 });
   gunes.shadow.mapSize.set(4096, 4096);
   sahne.add(gunes);
 
   const kamera = new THREE.PerspectiveCamera(55, 1, 0.5, 3000);
-  kamera.position.set(-180, 160, 220);
+  kamera.position.set(-380, 300, 420);
   const kontrol = new OrbitControls(kamera, tuval);
   kontrol.target.set(0, 0, 0);
   kontrol.maxPolarAngle = Math.PI * 0.48;
 
   const yanit = await fetch("/api/binalar");
   const tumu = (await yanit.json()).features;
-  // Menzil disi binalar cizilmez; merkez noktasi menzilde olan bina alinir.
+  for (const d of DIREKLER) Object.assign(d, yerel(d.lon, d.lat));
+  // Hicbir diregin menzilinde olmayan bina cizilmez; merkez noktasina bakilir.
   const binalar = [];
   for (const f of tumu) {
     const halka = f.geometry.coordinates[0].map(([lon, lat]) => yerel(lon, lat));
     const mx = halka.reduce((t, p) => t + p.x, 0) / halka.length;
     const mz = halka.reduce((t, p) => t + p.z, 0) / halka.length;
-    if (Math.hypot(mx, mz) > MENZIL_M) continue;
+    if (!DIREKLER.some((d) => Math.hypot(mx - d.x, mz - d.z) <= MENZIL_M)) continue;
     binalar.push({ id: f.properties.id, halka, yukseklik: f.properties.yukseklik_m, kat: f.properties.kat, merkez: { x: mx, z: mz } });
   }
 

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { DIREKLER } from "./sahne.js";
 
 const DOKU_YOLU = "/sahne/varlik/doku";
 
@@ -595,7 +596,6 @@ async function dokuSetiYukle(yukleyici, ad, anizotropi, tekrar = 1) {
 
 function direkOlustur() {
   const grup = new THREE.Group();
-  grup.name = "direk";
 
   const celikMalz = new THREE.MeshStandardMaterial({ color: 0x7c8288, metalness: 0.65, roughness: 0.42 });
   const kutuMalz = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.3, roughness: 0.55 });
@@ -712,12 +712,17 @@ export async function kur(ortak) {
     metalness: 0.0,
   });
 
-  ortak.sahne.add(direkOlustur());
+  for (const d of DIREKLER) {
+    const direk = direkOlustur();
+    direk.name = "direk:" + d.ad;
+    direk.position.set(d.x, 0, d.z);
+    ortak.sahne.add(direk);
+  }
 
   const binaNesne = new Map();
   for (const bina of ortak.binalar) {
     if (!bina.halka || bina.halka.length < 3) continue;
-    if (noktaHalkaIcinde(bina.halka, 0, 0)) continue;
+    if (DIREKLER.some((d) => noktaHalkaIcinde(bina.halka, d.x, d.z))) continue;
 
     const noktalar = temizHalka(bina.halka);
     if (noktalar.length < 3) continue;

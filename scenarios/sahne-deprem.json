@@ -1,0 +1,138 @@
+{
+  "ad": "3D sahne: deprem, 9 direk",
+  "aciklama": "3D Yozgat sahnesinde 12 bina yıkılır, 2 binada yangın çıkar; 9 direk görüntüden tespit eder. Önce /sahne/ sayfası açık ve 9 direk programı çalışıyor olmalı.",
+  "adimlar": [
+    {
+      "t": 0,
+      "not": "Deprem öncesi: 9 direk kurulum görüntüsünü alıyor",
+      "is": {
+        "tip": "kanal",
+        "ad": "LoRa",
+        "acik": true
+      }
+    },
+    {
+      "t": 20,
+      "not": "Deprem: 12 bina yıkılıyor",
+      "is": {
+        "tip": "bina",
+        "bina_id": "w452373759",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "m275881ded5a4",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "m7bffd1c5cf29",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w452373769",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w453112218",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w1159111936",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w453577993",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "m9fd1d090e941",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w452373767",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w317779882",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "m9785f6646cc6",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 20,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w1220310845",
+        "durum": "yikik"
+      }
+    },
+    {
+      "t": 45,
+      "not": "Depremden sonra iki binada yangın çıkıyor",
+      "is": {
+        "tip": "bina",
+        "bina_id": "mb92918706e41",
+        "durum": "yangin"
+      }
+    },
+    {
+      "t": 45,
+      "is": {
+        "tip": "bina",
+        "bina_id": "w317779881",
+        "durum": "yangin"
+      }
+    },
+    {
+      "t": 90,
+      "not": "Senaryo sonu",
+      "is": {
+        "tip": "kanal",
+        "ad": "LoRa",
+        "acik": true
+      }
+    }
+  ]
+}
