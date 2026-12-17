@@ -174,7 +174,7 @@ class Binalar(BaseModel):
 
 class BinaOlayi(Sema):
     bina_id: Annotated[str, Field(min_length=1, max_length=64)]
-    durum: Literal["hasarli", "yikik", "normal"]
+    durum: Literal["hasarli", "yikik", "yangin", "normal"]
     guven: Oran
     gorunurluk: Oran
     kaynak: Kimlik

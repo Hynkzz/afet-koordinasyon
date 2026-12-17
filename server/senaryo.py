@@ -51,7 +51,7 @@ class BinaAdimi(Sema):
     # Yalnizca benzetim: sanal direk kamerasinin uretecegi goruntuyu degistirir; tespit goruntuden yapilir.
     tip: Literal["bina"]
     bina_id: Annotated[str, Field(min_length=1, max_length=64)]
-    durum: Literal["yikik", "normal"]
+    durum: Literal["yikik", "yangin", "normal"]
 
 
 class Adim(Sema):

@@ -73,7 +73,7 @@
                 "properties": {
                   "tip": { "const": "bina" },
                   "bina_id": { "type": "string", "minLength": 1, "maxLength": 64 },
-                  "durum": { "enum": ["yikik", "normal"] }
+                  "durum": { "enum": ["yikik", "yangin", "normal"] }
                 }
               }
             ]
