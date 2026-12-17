@@ -77,8 +77,10 @@ function yanginKur(bina, alevMalz, dumanMalz) {
     grup.add(s);
     dumanlar.push(s);
   }
-  const isik = new THREE.PointLight(0xff7a2a, 0, 70, 1.6);
-  isik.position.set(bina.merkez.x, yuk + 3, bina.merkez.z);
+  // Isik yalnizca yanan binanin kendisini aydinlatir: menzil uzarsa komsu cepheler turuncuya boyanir
+  // ve direk o binalari yikik sanir (ilk denemede 70 m menzil 8 yanlis alarm uretti).
+  const isik = new THREE.PointLight(0xff7a2a, 0, 18, 2);
+  isik.position.set(bina.merkez.x, yuk * 0.6, bina.merkez.z);
   grup.add(isik);
   return { grup, alevler, dumanlar, isik, bina, yuk, baslangic: null };
 }
@@ -119,7 +121,7 @@ export function kur(ortak) {
         s.scale.set(boy * 0.7, boy, 1);
         s.position.set(u.taban.x, u.taban.y + boy * 0.4, u.taban.z);
       }
-      y.isik.intensity = 900 * buyume * (0.8 + 0.2 * Math.sin(zaman * 13));
+      y.isik.intensity = 2500 * buyume * (0.8 + 0.2 * Math.sin(zaman * 13));
       for (const s of y.dumanlar) {
         const u = s.userData;
         u.yas = (u.yas + dt) % DUMAN_OMRU_SN;

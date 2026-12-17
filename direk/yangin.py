@@ -40,9 +40,12 @@ class YanginBulucu:
         return bulunan
 
     def ortu(self) -> np.ndarray:
-        """Son karede duman ya da alevin kapattigi pikseller; degisiklik tespiti bunlara bakmaz."""
+        """Son karede duman ya da alevin kapattigi pikseller; degisiklik tespiti bunlara bakmaz.
+
+        Alev gorulen binanin tamami da eklenir: yanan cephe zaten degisir, yikim mi yangin mi ayrilamaz.
+        """
         yuk, gen = self.kurulum.etiket.shape
-        maske = np.zeros((yuk, gen), dtype=bool)
+        maske = np.isin(self.kurulum.etiket, list(self.bildirilen | set(self.aday)))
         for k in self.son_kutular:
             sutunlar = np.arange(int(k["x1"]), int(k["x1"] + k["genislik"]) + 1) % gen
             maske[int(k["y1"]):int(k["y2"]) + 1, sutunlar] = True
@@ -52,10 +55,11 @@ class YanginBulucu:
         etiket = self.kurulum.etiket
         yuk, gen = etiket.shape
         sutunlar = np.arange(int(k["x1"]), int(k["x1"] + k["genislik"]) + 1) % gen
-        # Alev binanin onunde ya da catisinin ustunde durur; kutunun alt yarisi ve hemen alti binaya duser.
-        y_ust = int((k["y1"] + k["y2"]) / 2)
-        y_alt = min(yuk, int(k["y2"]) + 20)
-        bolge = etiket[y_ust:y_alt][:, sutunlar].ravel()
+        # Alev yandigi binadan yukselir: kutunun alt kenarindaki serit o binaya duser. Kutunun ortasi
+        # uzaktan bakinca arkadaki ya da ondeki komsuya da denk gelebildigi icin kullanilmaz.
+        orta = sutunlar[len(sutunlar) // 4: max(len(sutunlar) * 3 // 4, len(sutunlar) // 4 + 1)]
+        y_alt = int(k["y2"])
+        bolge = etiket[max(0, y_alt - 6):min(yuk, y_alt + 6)][:, orta].ravel()
         bolge = bolge[bolge >= 0]
         if not bolge.size:
             return None
