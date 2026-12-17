@@ -40,6 +40,11 @@ PIL_V = 3.7
 HEDEF_SAAT = 72                       # G10: düşük güçte en az 72 saat; acilde de hedef alındı
 
 
+def sayi(x, basamak):
+    # Rapor Türkçe: ondalık virgül, binlik nokta.
+    return f"{x:,.{basamak}f}".translate(str.maketrans(",.", ".,"))
+
+
 def gecit_akimi_mA(mod, tx_orani, tx_dbm=20):
     """Geçidin ortalama akımı. tx_orani: zamanın LoRa iletiminde geçen kesri."""
     esp = m.mod_akimi_mA(mod)
@@ -53,7 +58,8 @@ def gecit_yukleri(dugumler, mesaj, aralik_s, engel_db=5.0, tohumlar=(1, 2, 3)):
     """Simülasyonda her geçidin LoRa iletim oranı (iletim süresi / akış süresi).
 
     akis_uret çalışırken mesh_sim.lora_ilet yakalanır; paketi duyan geçitlerden rastgele beklemesi ilk biten
-    iletir (lora_ilet ile aynı kural). Dönüş: tüm tohumlardaki geçit oranları listesi ve geçit sayısı.
+    iletir (lora_ilet ile aynı kural). Beklemeler burada ayrıca çekildiği için hangi geçidin ilettiği
+    simülasyondakiyle birebir aynı değil; oranlar yaklaşık. Dönüş: tüm tohumlardaki geçit oranları ve geçit sayısı.
     """
     asil = m.lora_ilet
     oranlar, gecit_sayisi = [], 0
@@ -130,7 +136,7 @@ def rapor(dugum_yolu=KOK / "data" / "dugumler.geojson"):
 
     yaz("# LoRa ağ geçidi güç bütçesi\n")
     yaz("Betik: `python mesh/gecit_guc.py`. Yerleşim: `data/dugumler.geojson` "
-        f"({len(dugumler)} düğüm, {len(gecitler)} geçit, merkeze en uzak geçit {en_uzak:,.0f} m).\n")
+        f"({len(dugumler)} düğüm, {len(gecitler)} geçit, merkeze en uzak geçit {sayi(en_uzak, 0)} m).\n")
     yaz("Geçit = ESP32 (BLE mesh) + SX1276 (LoRa, SF8, 869,40–869,65 MHz). Akımlar SX1276 Rev. 7 "
         "(s. 14, 19, 83, 84) ve ESP32 v5.3'ten. Pil 3,7 V Li-ion, doğrusal regülatör.\n")
 
@@ -138,7 +144,7 @@ def rapor(dugum_yolu=KOK / "data" / "dugumler.geojson"):
     yaz("SX1276'nın PA_BOOST çıkışı +17 dBm'e kadar sürekli, +20 dBm'de yalnız görev çevrimli çalışır "
         "(s. 83); +20 dBm'de iletim görev çevrimi en çok %1'dir (s. 84, Tablo 36). Bant (869,40–869,65 MHz) "
         "%10'a izin verse de geçit 20 dBm'de %1'i aşmamalı. 180 baytlık paket SF8'de "
-        f"{T * 1000:.0f} ms: %1 ile geçit saatte en çok {0.01 * 3600 / T:.0f}, %10 ile {0.10 * 3600 / T:.0f} paket iletir.\n")
+        f"{sayi(T * 1000, 0)} ms: %1 ile geçit saatte en çok {sayi(0.01 * 3600 / T, 0)}, %10 ile {sayi(0.10 * 3600 / T, 0)} paket iletir.\n")
 
     yaz("## 2. Geçitlerin iletim oranı (simülasyon, 5 dB engel, 3 tohum)\n")
     yaz("| Akış | Geçit başına ortalama | En yüklü geçit | %1'i aşan geçit |")
@@ -149,10 +155,10 @@ def rapor(dugum_yolu=KOK / "data" / "dugumler.geojson"):
         oran, n = gecit_yukleri(dugumler, mesaj, aralik)
         asan = sum(o > SX_20DBM_GOREV_CEVRIMI for o in oran) / len(oran)
         yuk[mesaj] = (max(oran), asan)
-        yaz(f"| {ad} | %{statistics.mean(oran) * 100:.2f} | %{max(oran) * 100:.1f} | %{asan * 100:.0f} |")
+        yaz(f"| {ad} | %{sayi(statistics.mean(oran) * 100, 2)} | %{sayi(max(oran) * 100, 1)} | %{sayi(asan * 100, 0)} |")
     yaz("")
-    yaz(f"Normal akışta en yüklü geçit %{yuk[30][0] * 100:.1f}, %1'in altında. Yoğun akışta geçitlerin "
-        f"%{yuk[150][1] * 100:.0f}'ı %1'i aşıyor (en yüklü %{yuk[150][0] * 100:.1f}): 20 dBm'de bu geçitler "
+    yaz(f"Normal akışta en yüklü geçit %{sayi(yuk[30][0] * 100, 1)}, %1'in altında. Yoğun akışta geçitlerin "
+        f"%{sayi(yuk[150][1] * 100, 0)}'ı %1'i aşıyor (en yüklü %{sayi(yuk[150][0] * 100, 1)}): 20 dBm'de bu geçitler "
         "veri sayfası dışında çalışır ya da susmak zorunda kalır.\n")
 
     yaz("## 3. Öneri: geçit 17 dBm (50 mW)\n")
@@ -164,8 +170,8 @@ def rapor(dugum_yolu=KOK / "data" / "dugumler.geojson"):
     for engel in (0.0, 5.0, 10.0):
         t20 = lora_teslim(dugumler, 20.0, engel)
         t17 = lora_teslim(dugumler, 17.0, engel)
-        yaz(f"| {engel:.0f} dB | {lora_pay_db(20, en_uzak, engel):.1f} dB | {lora_pay_db(17, en_uzak, engel):.1f} dB | "
-            f"%{t20[0] * 100:.1f}, %{t20[1] * 100:.0f} | %{t17[0] * 100:.1f}, %{t17[1] * 100:.0f} |")
+        yaz(f"| {sayi(engel, 0)} dB | {sayi(lora_pay_db(20, en_uzak, engel), 1)} dB | {sayi(lora_pay_db(17, en_uzak, engel), 1)} dB | "
+            f"%{sayi(t20[0] * 100, 1)}, %{sayi(t20[1] * 100, 0)} | %{sayi(t17[0] * 100, 1)}, %{sayi(t17[1] * 100, 0)} |")
     yaz("")
     yaz("Teslim: sunucu sim kaynağının akışı (30 mesaj, 10 sn arayla), 3 tohum. Gölgeleme σ 4 dB olduğu için "
         "10 dB'lik pay %99'dan fazla alım demek.\n")
@@ -180,12 +186,12 @@ def rapor(dugum_yolu=KOK / "data" / "dugumler.geojson"):
         a17 = gecit_akimi_mA(mod, f, 17)
         a20 = gecit_akimi_mA(mod, f, 20) if f <= SX_20DBM_GOREV_CEVRIMI else None
         sonuc[(mod, f)] = a17
-        a20y = f"{a20:.1f} mA" if a20 else "izinli değil"
-        yaz(f"| {m.MOD_ADLARI[mod]} | {ad} | {a17:.1f} mA | {a20y} | {m.PIL_MAH / a17:.0f} saat | "
-            f"{a17 * HEDEF_SAAT / 1000:.1f} Ah |")
+        a20y = f"{sayi(a20, 1)} mA" if a20 else "izinli değil"
+        yaz(f"| {m.MOD_ADLARI[mod]} | {ad} | {sayi(a17, 1)} mA | {a20y} | {sayi(m.PIL_MAH / a17, 0)} saat | "
+            f"{sayi(a17 * HEDEF_SAAT / 1000, 1)} Ah |")
     yaz("")
-    yaz(f"Karşılaştırma: normal düğüm düşük güçte {m.mod_akimi_mA('dusuk_guc'):.1f} mA, acilde "
-        f"{m.mod_akimi_mA('acil'):.0f} mA. Geçidin ek yükü acilde çoğunlukla sürekli LoRa dinleme (10,3 mA); "
+    yaz(f"Karşılaştırma: normal düğüm düşük güçte {sayi(m.mod_akimi_mA('dusuk_guc'), 1)} mA, acilde "
+        f"{sayi(m.mod_akimi_mA('acil'), 0)} mA. Geçidin ek yükü acilde çoğunlukla sürekli LoRa dinleme (10,3 mA); "
         "iletim %10'a çıksa bile ~8 mA ekler. Asıl tüketici yine ESP32'nin sürekli BLE dinlemesi.\n")
 
     yaz("## 5. Boyutlandırma\n")
@@ -194,15 +200,15 @@ def rapor(dugum_yolu=KOK / "data" / "dugumler.geojson"):
     acil = gecit_akimi_mA("acil", 0.10, 17)
     wh, wp = gunes_paneli_wp(acil, gunes)
     aku_ah = acil * HEDEF_SAAT / 1000
-    yaz(f"En kötü durum (acil, %10 iletim, 17 dBm): {acil:.1f} mA, günde {wh:.1f} Wh.\n")
-    yaz(f"- **Pil:** 72 saat için {aku_ah:.1f} Ah → 3,7 V **10 Ah** Li-ion paket (ör. 3 × 18650 3,5 Ah paralel). "
+    yaz(f"En kötü durum (acil, %10 iletim, 17 dBm): {sayi(acil, 1)} mA, günde {sayi(wh, 1)} Wh.\n")
+    yaz(f"- **Pil:** 72 saat için {sayi(aku_ah, 1)} Ah → 3,7 V **10 Ah** Li-ion paket (ör. 3 × 18650 3,5 Ah paralel). "
         "Düğümlerdeki 2000 mAh geçide yetmez: acilde ~18 saat.")
-    yaz(f"- **Güneş paneli:** en kötü ay ({en_kotu_ay}. ay, en kötü yıl {gunes[en_kotu_ay][1]:.2f} kWh/m²/gün), "
-        f"sistem verimi {de.SISTEM_VERIMI}: {wp:.1f} Wp → **{next(x for x in (5, 10, 15, 20, 30, 50) if x >= wp)} Wp** panel ve şarj denetleyicisi. "
+    yaz(f"- **Güneş paneli:** en kötü ay ({en_kotu_ay}. ay, en kötü yıl {sayi(gunes[en_kotu_ay][1], 2)} kWh/m²/gün), "
+        f"sistem verimi {sayi(de.SISTEM_VERIMI, 2)}: {sayi(wp, 1)} Wp → **{next(x for x in (5, 10, 15, 20, 30, 50) if x >= wp)} Wp** panel ve şarj denetleyicisi. "
         "Toplanma alanları açık alan olduğu için panel gölgesiz konabilir.")
     dusuk = gecit_akimi_mA("dusuk_guc", 0.01, 17)
-    yaz(f"- Panelle geçit acil modda da süresiz çalışır; panelsiz 10 Ah ile acilde {10_000 / acil / 24:.1f} gün, "
-        f"düşük güçte {10_000 / dusuk / 24:.0f} gün.\n")
+    yaz(f"- Panelle geçit acil modda da süresiz çalışır; panelsiz 10 Ah ile acilde {sayi(10_000 / acil / 24, 1)} gün, "
+        f"düşük güçte {sayi(10_000 / dusuk / 24, 0)} gün.\n")
     yaz("Sınırlar: regülatör ve şarj denetleyicisi boşta akımları, soğukta pil kapasite kaybı ve anten/kablo "
         "kayıpları hesaba katılmadı. Donanım ölçümü yok; değerler veri sayfası tipik değerleri.")
     return "\n".join(sat) + "\n"
