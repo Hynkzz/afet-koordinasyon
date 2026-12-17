@@ -74,6 +74,7 @@ export async function olustur(tuval) {
   const ortak = {
     THREE, renderer, sahne, kamera, kontrol, gunes, binalar,
     yikik: new Set(),
+    yanan: new Set(),
     sarsinti: 0,       // 0..1; yikim modulu ayarlar, kameralar ve direk okur
     herKare: [],       // (dt, zaman) => void
     olay: new EventTarget(),
@@ -90,7 +91,13 @@ export async function olustur(tuval) {
   // Hangi binanin yikildigina sunucudaki senaryo karar verir; sahne yalnizca canlandirir.
   async function yoklaSunucu() {
     try {
-      const { yikik } = await (await fetch("/api/sim/binalar")).json();
+      const { yikik, yangin = [] } = await (await fetch("/api/sim/binalar")).json();
+      const yanan = new Set(yangin);
+      const baslayan = [...yanan].filter((id) => !ortak.yanan.has(id));
+      const sonen = [...ortak.yanan].filter((id) => !yanan.has(id));
+      ortak.yanan = yanan;
+      if (baslayan.length) ortak.olay.dispatchEvent(new CustomEvent("yangin", { detail: baslayan }));
+      if (sonen.length) ortak.olay.dispatchEvent(new CustomEvent("sondu", { detail: sonen }));
       const simdi = new Set(yikik);
       const yeni = [...simdi].filter((id) => !ortak.yikik.has(id));
       const geri = [...ortak.yikik].filter((id) => !simdi.has(id));
