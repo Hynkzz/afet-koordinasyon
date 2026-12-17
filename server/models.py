@@ -188,6 +188,8 @@ class SenaryoIstek(Sema):
 
 class KareKutusu(Kutu):
     guven: Oran
+    # Eski kamera programi etiket gondermez; panel onu insan sayar.
+    etiket: Literal["insan", "duman", "alev"] = "insan"
 
 
 class KameraKaresi(Sema):
