@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { enlemBoylam } from "./sahne.js";
 
 const DRONE_MODEL_YOLU = "/sahne/varlik/model/drone.glb";
+const DRONE_HEDEF_GENISLIK_M = 0.7;
 const BASLANGIC_POZ = { x: 20, y: 0, z: 0 };
 
 const NORMAL_HIZ = 7;
@@ -107,7 +108,7 @@ function ilkelDroneOlustur() {
     }
   });
 
-  return { govde, pervaneler };
+  return { govde, pervaneler, karistirici: null, ilkel: true };
 }
 
 async function droneModeliHazirla() {
@@ -117,27 +118,52 @@ async function droneModeliHazirla() {
     sahneModel.updateMatrixWorld(true);
     const kutu = new THREE.Box3().setFromObject(sahneModel);
     const boyut = kutu.getSize(new THREE.Vector3());
+    const merkez = kutu.getCenter(new THREE.Vector3());
     const maksYatay = Math.max(boyut.x, boyut.z);
-    const olcek = maksYatay > 0.05 && Number.isFinite(maksYatay) ? 0.6 / maksYatay : 1;
+    const olcek = maksYatay > 1e-4 && Number.isFinite(maksYatay) ? DRONE_HEDEF_GENISLIK_M / maksYatay : 1;
 
-    const govde = new THREE.Group();
+    console.log("Drone modeli sinir kutusu:", {
+      min: kutu.min.toArray().map((v) => Number(v.toFixed(3))),
+      max: kutu.max.toArray().map((v) => Number(v.toFixed(3))),
+      boyut: boyut.toArray().map((v) => Number(v.toFixed(3))),
+      olcek: Number(olcek.toFixed(4)),
+      animasyonlar: (gltf.animations || []).map((k) => k.name),
+    });
+
+    const modelKok = new THREE.Group();
+    modelKok.position.set(
+      Number.isFinite(merkez.x) ? -merkez.x : 0,
+      Number.isFinite(kutu.min.y) ? -kutu.min.y : 0,
+      Number.isFinite(merkez.z) ? -merkez.z : 0,
+    );
+    modelKok.add(sahneModel);
+
     const sarmal = new THREE.Group();
     sarmal.scale.setScalar(olcek);
-    sarmal.position.y = Number.isFinite(kutu.min.y) ? -kutu.min.y * olcek : 0;
-    sarmal.add(sahneModel);
+    // glTF modelleri varsayilan olarak +Z yonune bakar; drone ucus yonu -Z oldugu icin 180 derece cevrilir.
+    sarmal.rotation.y = Math.PI;
+    sarmal.add(modelKok);
+
+    const govde = new THREE.Group();
     govde.add(sarmal);
 
-    const pervaneler = [];
     sahneModel.traverse((c) => {
       if (c.isMesh) {
         c.castShadow = true;
         c.receiveShadow = true;
       }
-      if (/rotor|prop|pervane/i.test(c.name)) {
-        pervaneler.push({ nesne: c, yon: pervaneler.length % 2 === 0 ? 1 : -1 });
-      }
     });
-    return { govde, pervaneler };
+
+    let karistirici = null;
+    if (gltf.animations && gltf.animations.length > 0) {
+      karistirici = new THREE.AnimationMixer(sahneModel);
+      for (const klip of gltf.animations) {
+        karistirici.clipAction(klip).play();
+      }
+      karistirici.update(0);
+    }
+
+    return { govde, pervaneler: [], karistirici, ilkel: false };
   } catch (hata) {
     console.info("Drone modeli bulunamadi, ilkel quadcopter kullaniliyor:", hata?.message || hata);
     return ilkelDroneOlustur();
@@ -256,7 +282,7 @@ function tuvalJpegBase64(tuval) {
 
 export async function kur(ortak) {
   const { renderer, sahne, kamera, kontrol } = ortak;
-  const { govde, pervaneler } = await droneModeliHazirla();
+  const { govde, pervaneler, karistirici, ilkel } = await droneModeliHazirla();
 
   const droneGrubu = new THREE.Group();
   droneGrubu.position.set(BASLANGIC_POZ.x, BASLANGIC_POZ.y, BASLANGIC_POZ.z);
@@ -265,7 +291,7 @@ export async function kur(ortak) {
   // Gimbal govde egiminden bagimsiz tutulur; kamera yalnizca yon ve gimbal acisiyla doner.
   const gimbalGrubu = new THREE.Group();
   gimbalGrubu.position.set(0, 0.075, -0.05);
-  gimbalGrubu.add(gimbalGorunumuOlustur());
+  if (ilkel) gimbalGrubu.add(gimbalGorunumuOlustur());
 
   const droneKamera = new THREE.PerspectiveCamera(60, KARE_G / KARE_Y, 0.2, 2000);
   gimbalGrubu.add(droneKamera);
@@ -640,6 +666,9 @@ export async function kur(ortak) {
     }
 
     if (droneModu || droneGrubu.position.y > 0.2) {
+      if (karistirici) {
+        karistirici.update(dt);
+      }
       for (const p of pervaneler) {
         p.nesne.rotation.y += p.yon * 38 * dt;
       }
