@@ -37,21 +37,30 @@ def istek(sunucu: str, yol: str, veri: dict | None = None) -> dict:
         return json.load(cevap)
 
 
-def kare_jpeg(kare: np.ndarray, kurulum, bildirilen: dict[int, str]) -> str:
+def kare_jpeg(kare: np.ndarray, kurulum, bildirilen: dict[int, str], yangin=None) -> str:
     import cv2  # yalnizca panele kare gonderilirken gerekir
 
     bgr = cv2.cvtColor(kare, cv2.COLOR_RGB2BGR)
     olcek = KARE_GENISLIK / bgr.shape[1]
     bgr = cv2.resize(bgr, (KARE_GENISLIK, int(bgr.shape[0] * olcek)))
     yuk, gen = bgr.shape[:2]
-    for sira, durum in bildirilen.items():
+    durumlar = {s: d for s, d in bildirilen.items() if d != "normal"}
+    if yangin:
+        # Ham model kutulari ince: alev kirmizi, duman gri; bina kutusu yalnizca tespit kesinlesince.
+        for k in yangin.son_kutular:
+            renk = (60, 60, 230) if k["sinif"] == 2 else (170, 170, 170)
+            x1, x2 = int(k["x1"] * olcek), int((k["x1"] + k["genislik"]) * olcek)
+            cv2.rectangle(bgr, (x1, int(k["y1"] * olcek)), (x2, int(k["y2"] * olcek)), renk, 1)
+        for sira in yangin.bildirilen:
+            durumlar[sira] = (durumlar.get(sira, "") + " yangin").strip()
+    for sira, durum in durumlar.items():
         k = kurulum.binalar[sira]["kutu"]
-        if durum == "normal" or not k:
+        if not k:
             continue
-        renk = (60, 60, 230) if durum == "yikik" else (40, 150, 240)
+        renk = (40, 150, 240) if durum == "hasarli" else (60, 60, 230)
         x, y = int(k["x"] * gen), int(k["y"] * yuk)
         cv2.rectangle(bgr, (x, y), (x + int(k["w"] * gen), y + int(k["h"] * yuk)), renk, 2)
-        cv2.putText(bgr, kurulum.binalar[sira]["kimlik"], (x, max(y - 4, 12)),
+        cv2.putText(bgr, kurulum.binalar[sira]["kimlik"] + (" yangin" if "yangin" in durum else ""), (x, max(y - 4, 12)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.45, renk, 1, cv2.LINE_AA)
     _, jpeg = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 70])
     return base64.b64encode(jpeg.tobytes()).decode()
@@ -129,7 +138,7 @@ def sahne_kurulum(secim, direk: Direk, binalar_geojson: dict):
     return kurulum, tespitci, sira_no
 
 
-def sahne_dongu(secim, direk: Direk, kurulum, tespitci, sira_no: dict):
+def sahne_dongu(secim, direk: Direk, kurulum, tespitci, sira_no: dict, yangin=None):
     son_no = None
     sarsinti_loglandi = False
     while True:
@@ -158,10 +167,12 @@ def sahne_dongu(secim, direk: Direk, kurulum, tespitci, sira_no: dict):
             import cv2
             kare = cv2.resize(kare, (DIREK_GENISLIK, DIREK_YUKSEKLIK))
         degisimler = tespitci.isle(kare)
+        if yangin:
+            degisimler += yangin.isle(kare)
         if degisimler:
             bildir(secim.sunucu, secim.ad, degisimler)
         if secim.kare:
-            istek(secim.sunucu, "/api/kamera/kare", {"jpeg": kare_jpeg(kare, kurulum, tespitci.bildirilen),
+            istek(secim.sunucu, "/api/kamera/kare", {"jpeg": kare_jpeg(kare, kurulum, tespitci.bildirilen, yangin),
                                                      "kutular": [], "kaynak": secim.ad})
         time.sleep(secim.aralik)
 
@@ -211,6 +222,8 @@ def main():
                        help="kare kaynagi: sentetik (varsayilan) veya sahne (3D gorus)")
     ayrac.add_argument("--referans-kare", type=int, default=5,
                        help="sahne modunda referans icin kac kare toplanacak")
+    ayrac.add_argument("--yangin-model", help="insan/duman/alev YOLO agirliklari; verilirse sahne modunda yangin da aranir")
+    ayrac.add_argument("--cihaz", default="cpu", help="yangin modeli icin: cpu ya da 0 (ekran karti)")
     secim = ayrac.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
@@ -220,7 +233,11 @@ def main():
 
     if secim.kaynak == "sahne":
         kurulum, tespitci, sira_no = sahne_kurulum(secim, direk, binalar_geojson)
-        sahne_dongu(secim, direk, kurulum, tespitci, sira_no)
+        yangin = None
+        if secim.yangin_model:
+            from direk.yangin import YanginBulucu
+            yangin = YanginBulucu(kurulum, secim.yangin_model, secim.cihaz)
+        sahne_dongu(secim, direk, kurulum, tespitci, sira_no, yangin)
     else:
         sentetik_dongu(secim, direk, binalar_geojson)
 

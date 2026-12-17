@@ -348,9 +348,9 @@ function sayiYaz(x) {
 }
 
 function binaStili(id) {
-  // Renk durumu anlatir: yikik kirmizi, hasarli turuncu, digerleri gri.
+  // Renk durumu anlatir: yikik ve yanan kirmizi, hasarli turuncu, digerleri gri.
   const durum = binaDurumlari.get(id)?.durum;
-  if (durum === "yikik") return { color: renk.kritik, weight: 1, fillColor: renk.kritik, fillOpacity: 0.35 };
+  if (durum === "yikik" || durum === "yangin" || binaDurumlari.get(id)?.yangin) return { color: renk.kritik, weight: 1, fillColor: renk.kritik, fillOpacity: 0.35 };
   if (durum === "hasarli") return { color: renk.uyari, weight: 1, fillColor: renk.uyari, fillOpacity: 0.3 };
   return { color: renk.notr, weight: 1, fillColor: renk.notr, fillOpacity: 0.08 };
 }
