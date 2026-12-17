@@ -58,3 +58,27 @@ def test_alev_kesilirse_sayac_sifirlanir(monkeypatch):
 def test_gokyuzundeki_alev_binasiz_kalir(monkeypatch):
     b = _bulucu(monkeypatch)
     assert b.bina_bul({"x1": 1000, "genislik": 50, "y1": 10, "y2": 60}) is None
+
+
+def test_ortu_dumanli_pikselleri_isaretler_ve_sarar(monkeypatch):
+    b = _bulucu(monkeypatch)
+    b.son_kutular = [{"x1": 2040, "genislik": 20, "y1": 10, "y2": 20, "sinif": DUMAN, "guven": 0.5}]
+    m = b.ortu()
+    assert m[15, 2045] and m[15, 5] and not m[15, 100] and not m[30, 2045]
+
+
+def test_dumanla_ortulen_bina_yikik_sayilmaz():
+    from direk.tespit import Tespitci
+    etiket = np.full((512, 2048), -1, dtype=np.int64)
+    etiket[300:400, 100:200] = 0
+    ref = np.full((512, 2048, 3), 120, dtype=np.float32)
+    t = Tespitci(Kurulum(None, [], etiket, ref, [{"kimlik": "a", "piksel": 10000, "gorunurluk": 1.0}]))
+    kare = ref.copy()
+    kare[300:400, 100:200] = 20  # duman binanin onunde: tum pikseller degismis gorunur
+    ortu = np.zeros((512, 2048), dtype=bool)
+    ortu[280:400, 90:210] = True
+    for _ in range(ARDISIK_KARE + 1):
+        assert t.isle(kare, ortu) == []
+    for _ in range(ARDISIK_KARE - 1):
+        t.isle(kare)
+    assert t.isle(kare)[0]["durum"] == "yikik"

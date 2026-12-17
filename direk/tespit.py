@@ -17,6 +17,8 @@ EN_AZ_PIKSEL = 200
 PIKSEL_ESIGI = 35
 HASAR_ORANI, YIKIK_ORANI = 0.25, 0.5
 ARDISIK_KARE = 3
+# Binanin yarisindan fazlasi duman/alev arkasindaysa o karede karar verilmez: degisim yikimdan mi dumandan mi belli degil.
+ORTU_ORANI = 0.5
 
 
 @dataclass
@@ -69,20 +71,29 @@ class Tespitci:
         self._e = np.where(e >= 0, e, len(self.kurulum.binalar))  # bina disi pikseller son kutuya
         self._sayi = np.bincount(self._e, minlength=len(self.kurulum.binalar) + 1)
 
-    def oranlar(self, kare: np.ndarray) -> np.ndarray:
-        """Bina basina degisen piksel orani."""
+    def oranlar(self, kare: np.ndarray, ortu: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """Bina basina degisen piksel orani (ortulmeyen pikseller icinde) ve ortulen pay."""
         ref = self.kurulum.referans
         # Tum sahnenin parlakligi referansa esitlenir: gunes, bulut, aksam isigi yikim sanilmasin.
         carpan = np.median(ref, axis=(0, 1)) / np.maximum(np.median(kare, axis=(0, 1)), 1)
         fark = np.abs(kare * carpan - ref).max(axis=2) > PIKSEL_ESIGI
-        degisen = np.bincount(self._e, weights=fark.ravel(), minlength=len(self._sayi))
-        return (degisen / np.maximum(self._sayi, 1))[:-1]
+        if ortu is None:
+            degisen = np.bincount(self._e, weights=fark.ravel(), minlength=len(self._sayi))
+            return (degisen / np.maximum(self._sayi, 1))[:-1], np.zeros(len(self._sayi) - 1)
+        acik = ~ortu.ravel()
+        degisen = np.bincount(self._e, weights=fark.ravel() & acik, minlength=len(self._sayi))
+        gorunen = np.bincount(self._e, weights=acik, minlength=len(self._sayi))
+        return (degisen / np.maximum(gorunen, 1))[:-1], (1 - gorunen / np.maximum(self._sayi, 1))[:-1]
 
-    def isle(self, kare: np.ndarray) -> list[dict]:
-        """Durumu degisen binalari dondurur: kimlik, durum, guven (degisen oran), gorunurluk."""
+    def isle(self, kare: np.ndarray, ortu: np.ndarray | None = None) -> list[dict]:
+        """Durumu degisen binalari dondurur: kimlik, durum, guven (degisen oran), gorunurluk.
+
+        ortu: duman/alev gibi bu karede binayi kapatan pikseller (True); oranlara katilmaz.
+        """
         degisimler = []
-        for sira, oran in enumerate(self.oranlar(kare)):
-            if not self._izlenen[sira]:
+        oranlar, ortulen = self.oranlar(kare, ortu)
+        for sira, oran in enumerate(oranlar):
+            if not self._izlenen[sira] or ortulen[sira] > ORTU_ORANI:
                 continue
             durum = "yikik" if oran >= YIKIK_ORANI else "hasarli" if oran >= HASAR_ORANI else "normal"
             onceki, kac = self.aday.get(sira, (durum, 0))

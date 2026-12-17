@@ -39,6 +39,15 @@ class YanginBulucu:
                                 "sinif": int(sinif), "guven": guven, "genislik": x2 - x1})
         return bulunan
 
+    def ortu(self) -> np.ndarray:
+        """Son karede duman ya da alevin kapattigi pikseller; degisiklik tespiti bunlara bakmaz."""
+        yuk, gen = self.kurulum.etiket.shape
+        maske = np.zeros((yuk, gen), dtype=bool)
+        for k in self.son_kutular:
+            sutunlar = np.arange(int(k["x1"]), int(k["x1"] + k["genislik"]) + 1) % gen
+            maske[int(k["y1"]):int(k["y2"]) + 1, sutunlar] = True
+        return maske
+
     def bina_bul(self, k: dict) -> int | None:
         etiket = self.kurulum.etiket
         yuk, gen = etiket.shape

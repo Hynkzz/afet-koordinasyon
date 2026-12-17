@@ -166,9 +166,11 @@ def sahne_dongu(secim, direk: Direk, kurulum, tespitci, sira_no: dict, yangin=No
                         kare.shape[:2], (DIREK_YUKSEKLIK, DIREK_GENISLIK))
             import cv2
             kare = cv2.resize(kare, (DIREK_GENISLIK, DIREK_YUKSEKLIK))
-        degisimler = tespitci.isle(kare)
         if yangin:
-            degisimler += yangin.isle(kare)
+            yanan = yangin.isle(kare)
+            degisimler = tespitci.isle(kare, yangin.ortu()) + yanan
+        else:
+            degisimler = tespitci.isle(kare)
         if degisimler:
             bildir(secim.sunucu, secim.ad, degisimler)
         if secim.kare:
