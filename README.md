@@ -357,7 +357,11 @@ aktarıcı ESP32 konur (5 dB engel kaybında %95 tek atlama alımı için menzil
 kalır: her toplanma alanında bir LoRa ağ geçidi, merkeze giden paketi BLE'den
 alıp tek atlamada iletir (869,4–869,65 MHz, %10 görev çevrimi). 29 alanın
 hepsi BLE zinciriyle bağlanınca uzak alanlar TTL 16 ile merkeze ulaşamıyordu;
-ölçüm `olcumler/mesh-lora-omurga-2026-12-16.md`. Sığınaklar değişince yeniden
+ölçüm `olcumler/mesh-lora-omurga-2026-12-16.md`. Geçitlerin verici gücü 17 dBm:
+SX1276 +20 dBm'de en çok %1 görev çevrimiyle çalışır, yoğun akışta geçitlerin
+üçte biri bunu aşıyor. Geçit güç bütçesi (`python mesh/gecit_guc.py`,
+`olcumler/lora-gecit-guc-2026-12-17.md`): acilde ~115 mA, 72 saat için 10 Ah
+Li-ion ya da 15 Wp güneş paneli. Sığınaklar değişince yeniden
 üretilir:
 
 ```

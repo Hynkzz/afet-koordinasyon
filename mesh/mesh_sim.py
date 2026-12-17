@@ -467,7 +467,10 @@ LORA_SF = 8                       # server/kanal.py: 222 bayt SF8'de 615 ms
 # 868,0-868,6 MHz'teki %1'de 180 baytlık paketten sonra geçit ~60 sn susuyor; 29 geçitli yerleşimde
 # kuyruk dakikalarca birikti (scripts/mesh_lora_olc.py).
 LORA_GOREV_CEVRIMI = 0.10
-LORA_TX_DBM = 20.0                # bant 500 mW'a izin verir ama SX1276 PA_BOOST en çok 20 dBm
+# Bant 500 mW'a izin verir. SX1276 PA_BOOST +20 dBm'de en çok %1 görev çevrimiyle çalışır (Rev. 7, s. 84,
+# Tablo 36), +17 dBm'e kadar sürekli (s. 83). %10 bantta 17 dBm; en uzak geçitte 10 dB engelde de 10 dB pay
+# kalıyor (mesh/gecit_guc.py).
+LORA_TX_DBM = 17.0
 LORA_KANAL = 1
 LORA_BEKLEME_S = 1.0              # göndermeden önce rastgele bekleme (en çok, sn)
 
