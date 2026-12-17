@@ -122,6 +122,8 @@ def test_olay_gps_farkli_konum_iki_vaka(istemci):
     # Anahtarlar farkli olmali
     anahtarlar = {v["veri"]["anahtar"] for v in vakalar}
     assert len(anahtarlar) == 2
+    # Vaka haritada insanin bulundugu yerde gorunur.
+    assert {v["konum"]["lat"] for v in vakalar} == {39.8195, 39.8205}
 
 
 def test_olay_ayni_gps_birlestirilir(istemci):

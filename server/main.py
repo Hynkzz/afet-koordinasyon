@@ -221,6 +221,9 @@ def vaka_konumu(vaka: dict) -> dict | None:
     veri = vaka["veri"]
     if veri.get("gps"):
         return veri["gps"]
+    # Drone tespiti gibi konumlu olay: insanin bulundugu yer, sensorun yeri degil.
+    if vaka["kaynak"] == "olay" and veri["son_olay"].get("gps"):
+        return veri["son_olay"]["gps"]
     if vaka["kaynak"] == "bina":
         return veri.get("merkez")
     if vaka["kaynak"] == "mesaj":
