@@ -2,7 +2,7 @@
 // Sutun = kuzeyden saat yonunde aci, satir = +8 dereceden -60 dereceye egim. Tespit programi
 // piksel -> bina haritasini bu izdusumle kurulumda cikarir; kare ona birebir oturmazsa her bina "degisti" gorunur.
 import * as THREE from "three";
-import { DIREKLER, DIREK_YUKSEKLIK } from "./sahne.js";
+import { DIREKLER, DIREK_YUKSEKLIK, GONDERIM_BASLIGI, reddedildi } from "./sahne.js";
 
 const GENISLIK = 2048, YUKSEKLIK = 512;
 const UST_DERECE = 8, ALT_DERECE = -60;
@@ -70,10 +70,10 @@ export function kur(ortak) {
     ciz(direk);
     if (kendi) kendi.visible = true;
     const jpeg = tuval.toDataURL("image/jpeg", 0.92).split(",")[1];
-    await fetch("/api/sahne/kare/" + direk.ad, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+    reddedildi(await fetch("/api/sahne/kare/" + direk.ad, {
+      method: "POST", headers: GONDERIM_BASLIGI,
       body: JSON.stringify({ jpeg, poz: { lat: direk.lat, lon: direk.lon, yukseklik_m: DIREK_YUKSEKLIK } }),
-    });
+    }));
   }
 
   let mesgul = false, sira = 0;

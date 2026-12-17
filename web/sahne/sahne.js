@@ -13,6 +13,24 @@ const MERKEZ = DIREKLER[4];
 // Direk menzili 250 m; kenardaki binalar da arka plan olarak gorunsun diye biraz fazlasi cizilir.
 export const MENZIL_M = 300;
 
+// Iki sekme ayni sunucuya kare gonderirse direkler iki farkli goruntuyu surekli sarsinti sanip
+// hic tespit yapmiyor; sunucu yalnizca son 5 sn icinde kare gonderen sekmeyi kabul eder.
+export const GONDERIM_BASLIGI = { "Content-Type": "application/json", "X-Sahne-Oturum": Math.random().toString(36).slice(2) };
+
+const RET_YAZISI = "Sahne başka bir sekmede açık; bu sekme direklere görüntü göndermiyor";
+let oncekiBilgi = null;
+
+export function reddedildi(yanit) {
+  const bilgi = document.getElementById("bilgi");
+  if (yanit.status !== 409) {
+    if (oncekiBilgi !== null && yanit.ok) { bilgi.textContent = oncekiBilgi; oncekiBilgi = null; }
+    return false;
+  }
+  if (oncekiBilgi === null) oncekiBilgi = bilgi.textContent;
+  bilgi.textContent = RET_YAZISI;
+  return true;
+}
+
 export function yerel(lon, lat) {
   const x = THREE.MathUtils.degToRad(lon - MERKEZ.lon) * DUNYA_YARICAP_M * Math.cos(THREE.MathUtils.degToRad(MERKEZ.lat));
   const kuzey = THREE.MathUtils.degToRad(lat - MERKEZ.lat) * DUNYA_YARICAP_M;

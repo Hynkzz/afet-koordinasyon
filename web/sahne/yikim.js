@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GONDERIM_BASLIGI } from "./sahne.js";
 
 const DOKU_YOLU = "/sahne/varlik/doku";
 const SARSINTI_SURE_SN = 8.0;
@@ -88,7 +89,7 @@ function sarsintiZarfi(oran) {
 function sarsintiBildir(aktif) {
   fetch("/api/sahne/durum", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: GONDERIM_BASLIGI,
     body: JSON.stringify({ sarsinti: aktif }),
   }).catch(() => {
     // Sahne sunucudan bagimsiz aciksa ag hatasi yoksayilir.

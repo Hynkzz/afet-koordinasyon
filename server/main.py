@@ -9,9 +9,10 @@ from collections import deque
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -331,8 +332,27 @@ async def kamera_karesi(kare: KameraKaresi) -> dict:
     return {"tamam": True}
 
 
+_sahne_sahibi = {"oturum": None, "zaman": 0.0}
+SAHNE_SAHIP_SURE_SN = 5.0
+
+
+def sahne_sahibi_mi(oturum: str | None) -> bool:
+    # Ikinci sekmenin kareleri birinciyle karisinca direkler surekli sarsinti goruyor; ilk sekme
+    # susarsa (kapandi, yenilendi) 5 sn sonra yeni sekme devralir. Basliksiz istek (betikler) serbest.
+    if oturum is None:
+        return True
+    simdi = time.monotonic()
+    if _sahne_sahibi["oturum"] not in (None, oturum) and simdi - _sahne_sahibi["zaman"] < SAHNE_SAHIP_SURE_SN:
+        return False
+    _sahne_sahibi.update(oturum=oturum, zaman=simdi)
+    return True
+
+
 @app.post("/api/sahne/kare/{kaynak}")
-async def sahne_kare_kaydet(kaynak: str, kare: SahneKaresi) -> dict:
+async def sahne_kare_kaydet(kaynak: str, kare: SahneKaresi,
+                            x_sahne_oturum: Annotated[str | None, Header()] = None) -> dict:
+    if not sahne_sahibi_mi(x_sahne_oturum):
+        raise HTTPException(409, "sahne baska sekmede acik")
     onceki = _sahne_kareler.get(kaynak)
     no = (onceki["no"] + 1) if onceki else 1
     veri = {"jpeg": kare.jpeg, "poz": kare.poz, "zaman": datetime.now().astimezone().isoformat(), "no": no}
@@ -349,7 +369,9 @@ async def sahne_kare_al(kaynak: str) -> dict:
 
 
 @app.post("/api/sahne/durum")
-async def sahne_durum_ayarla(govde: dict) -> dict:
+async def sahne_durum_ayarla(govde: dict, x_sahne_oturum: Annotated[str | None, Header()] = None) -> dict:
+    if not sahne_sahibi_mi(x_sahne_oturum):
+        raise HTTPException(409, "sahne baska sekmede acik")
     sarsinti = bool(govde.get("sarsinti", False))
     _sarsinti_durum["sarsinti"] = sarsinti
     _sarsinti_durum["zaman"] = datetime.now().astimezone().isoformat()

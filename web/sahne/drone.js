@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { enlemBoylam } from "./sahne.js";
+import { enlemBoylam, GONDERIM_BASLIGI, reddedildi } from "./sahne.js";
 
 const DRONE_MODEL_YOLU = "/sahne/varlik/model/drone.glb";
 const DRONE_HEDEF_GENISLIK_M = 0.7;
@@ -558,10 +558,12 @@ export async function kur(ortak) {
       const jpeg = await tuvalJpegBase64(yakalamaTuval);
       const yanit = await fetch("/api/sahne/kare/drone", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: GONDERIM_BASLIGI,
         body: JSON.stringify({ jpeg, poz }),
       });
-      if (!yanit.ok && !sonHataGosterildi) {
+      if (reddedildi(yanit)) {
+        // Baska sekme sahibi; uyari sahnede gorunuyor, konsolu doldurmaya gerek yok.
+      } else if (!yanit.ok && !sonHataGosterildi) {
         console.warn("Drone kare gonderimi basarisiz:", yanit.status);
         sonHataGosterildi = true;
       } else if (yanit.ok) {
