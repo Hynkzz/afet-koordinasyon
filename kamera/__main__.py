@@ -50,7 +50,6 @@ def kare_jpeg(kare) -> str:
 
 
 def _sahne_kare_cek(sunucu: str, isim: str) -> tuple[np.ndarray, dict, int] | None:
-    """GET /api/sahne/kare/{isim} -> (kare_bgr, poz, kare_no) veya None (404/hatali)."""
     url = f"{sunucu.rstrip('/')}/api/sahne/kare/{isim}"
     try:
         with urllib.request.urlopen(url, timeout=2) as yanit:
@@ -90,12 +89,11 @@ def main():
 
     model = YOLO(secim.model)
 
-    # Sahne kaynagi mi?
     sahne_mod = secim.kaynak.startswith("sahne:")
     if sahne_mod:
         if not secim.sunucu:
             raise SystemExit("sahne kaynagi icin --sunucu zorunlu")
-        sahne_isim = secim.kaynak[6:]  # 'sahne:' sonrasi
+        sahne_isim = secim.kaynak.removeprefix("sahne:")
         ad = f"sahne:{sahne_isim}"
         son_kare_no = -1
         sureler, son_olay, son_kare = [], 0.0, 0.0
@@ -128,24 +126,19 @@ def main():
                 gonder(secim.sunucu, "/api/kamera/kare", {"jpeg": kare_jpeg(kare), "kutular": ks, "kaynak": ad})
                 son_kare = simdi
 
+            # Drone karesinde her insan ayri yerde olabilir; her kutu kendi konumuyla gider,
+            # sunucu ayni yerdekileri tek vakada toplar.
             if secim.sunucu and len(sonuc.boxes) and simdi - son_olay >= secim.aralik:
-                en_iyi = max(ks, key=lambda k: k["guven"])
-                guven = en_iyi.pop("guven")
-                # Kutunun alt orta noktasi: u = x + w/2, v = y + h (orani 0-1, sol ust)
-                u = en_iyi["x"] + en_iyi["w"] / 2
-                v = en_iyi["y"] + en_iyi["h"]
-                gps = None
-                if poz:
-                    gp = yer_noktasi(poz, u, v)
-                    if gp is not None:
-                        gps = {"lat": gp[0], "lon": gp[1]}
-                gonder(secim.sunucu, "/api/olay", {
-                    "olay_id": f"kam1-{kare_no}", "kaynak": "kamera", "etiket": "insan", "guven": guven,
-                    "zaman": datetime.now().astimezone().isoformat(), "kutu": en_iyi, "gps": gps,
-                })
+                for i, kutu in enumerate(ks):
+                    guven = kutu.pop("guven")
+                    yer = yer_noktasi(poz, kutu["x"] + kutu["w"] / 2, kutu["y"] + kutu["h"])
+                    gonder(secim.sunucu, "/api/olay", {
+                        "olay_id": f"{sahne_isim}-{kare_no}-{i}", "kaynak": "kamera", "etiket": "insan",
+                        "guven": guven, "zaman": datetime.now().astimezone().isoformat(), "kutu": kutu,
+                        "gps": {"lat": yer[0], "lon": yer[1]} if yer else None,
+                    })
                 son_olay = simdi
 
-            # Sahne kendi hiziyle uretir; beklemeye gerek yok, sunucu araligi yeterli.
             time.sleep(max(0.0, secim.aralik - (time.monotonic() - basla)))
 
         if sureler:
@@ -154,7 +147,7 @@ def main():
                   f"~{1000 / statistics.median(isinma):.0f} FPS (ilk 10 kare haric)")
         return
 
-    # --- Mevcut VideoCapture yolu (degisiklik yok) ---
+    # Canli kaynak: kamera numarasi ya da ag adresi (IP kamera RTSP, telefon uygulamasi HTTP akisi).
     canli = secim.kaynak.isdigit() or "://" in secim.kaynak
     dosya = not canli
     cap = cv2.VideoCapture(int(secim.kaynak) if secim.kaynak.isdigit() else secim.kaynak)
