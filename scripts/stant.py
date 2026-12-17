@@ -22,6 +22,7 @@ YOLO_PYTHON = Path.home() / "afet-yolo" / "venv" / ("Scripts/python.exe" if os.n
 MODEL = Path.home() / "afet-yolo" / "modeller" / "yolo11n.pt"   # yer seviyesi video için hazır model (README)
 # İnsan + duman + alev tek model; yoksa direkler yalnız yıkım arar.
 YANGIN_MODEL = Path.home() / "afet-yolo" / "modeller" / "birlesik-yolo11n.pt"
+YANGIN_VIDEO = KOK / "data" / "gercek" / "video" / "yogyakarta-ev-yangin.webm"
 DIREKLER = KOK / "web" / "sahne" / "direkler.json"
 # Koordinasyon merkezinin yanı (mesh/yerlesim.py --merkez); portal en yakın toplanma alanlarını buna göre sıralar.
 STANT_KONUMU = "39.8195,34.808"
@@ -60,6 +61,15 @@ def sahne_surecleri(panel, ortam):
     surecler.append(subprocess.Popen([str(YOLO_PYTHON), "-m", "kamera", "--model", str(MODEL), "--kaynak",
                                       "sahne:drone", "--sunucu", panel, "--kare", "--imgsz", "1280", "--esik", "0.4"],
                                      cwd=KOK, env=ortam))
+    # Gercek bina yangini videosu ayri sekmede yangin modeliyle oynasin.
+    if not YANGIN_VIDEO.exists() or not YANGIN_MODEL.exists():
+        eksik = [str(y) for y in (YANGIN_VIDEO, YANGIN_MODEL) if not y.exists()]
+        print("Yangın videosu atlandı, eksik: " + ", ".join(eksik))
+    else:
+        surecler.append(subprocess.Popen([str(YOLO_PYTHON), "-m", "kamera", "--model", str(YANGIN_MODEL),
+                                          "--kaynak", str(YANGIN_VIDEO), "--sunucu", panel, "--kare", "--dongu",
+                                          "--siniflar", "insan,duman,alev", "--ad", "yangin-video"],
+                                         cwd=KOK, env=ortam))
     return surecler
 
 

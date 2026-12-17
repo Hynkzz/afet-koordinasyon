@@ -176,11 +176,13 @@ function kareAl(k) {
 }
 
 function kutuCiz(k, ox, oy, gw, gh) {
-  ciz.strokeStyle = renk.uyari;
+  const tur = k.etiket || "insan";
+  const renkKutu = tur === "alev" ? renk.kritik : tur === "duman" ? renk.notr : renk.uyari;
+  ciz.strokeStyle = renkKutu;
   ciz.lineWidth = 2;
   ciz.strokeRect(ox + k.x * gw, oy + k.y * gh, k.w * gw, k.h * gh);
-  const yazi = "insan " + k.guven.toFixed(2);
-  ciz.fillStyle = renk.uyari;
+  const yazi = tur + " " + k.guven.toFixed(2);
+  ciz.fillStyle = renkKutu;
   ciz.fillRect(ox + k.x * gw - 1, oy + k.y * gh - 17, ciz.measureText(yazi).width + 8, 16);
   ciz.fillStyle = "#121417";
   ciz.fillText(yazi, ox + k.x * gw + 3, oy + k.y * gh - 5);
