@@ -113,7 +113,7 @@ class OlayBirlestirici:
 
     Sure son gorulmeden itibaren sayilir; kamerada duran bir kisi her karede
     tespit edilse de tek olay olarak kalir.
-    GPS'li kaynaklarda konum da anahtardadir; farkli yerdeki tespitler ayrı sayılır.
+    GPS'li kaynaklarda konum da anahtardadir; farkli yerdeki tespitler ayri sayilir.
     """
 
     def __init__(self, sure: float = BIRLESTIRME_SURESI, saat=time.monotonic):
@@ -150,9 +150,9 @@ merkez_sayac = itertools.count(time.time_ns() // 1_000_000)
 portal_sayac = itertools.count(time.time_ns() // 1_000_000)
 kanallar = Kanallar()
 
-# Sahne kare deposu: kaynak -> {jpeg, poz, zaman, no}
+# 3D sahnenin son karesi bellekte tutulur; tespit programlari buradan ceker, gecmise yazilmaz.
 _sahne_kareler: dict[str, dict] = {}
-# Sarsinti durumu
+# Sarsinti sirasinda direk kareleri islenmez; kamera sallanirken her bina degismis gorunur.
 _sarsinti_durum: dict = {"sarsinti": False, "zaman": None}
 
 
@@ -256,7 +256,7 @@ async def olay_isle(olay: Olay) -> dict:
 async def olay_vakasi(kayit: dict):
     # Ayni sensorun ayni etiketi, vaka kurtarilana kadar tek vakada toplanir; yoksa her vurus
     # serisi yeni bir vaka acar ve portaldan gelen SOS kuyrukta asagida kalir.
-    # GPS varsa konuma gore ayri vaka (yaklasik 11 m ızgara).
+    # Konumu bilinen tespitte (drone) farkli yerler farkli vaka olur; 4 basamak ~11 m.
     gps = kayit.get("gps")
     if gps:
         anahtar = f"{kayit['kaynak']}-{kayit['etiket']}-{gps['lat']:.4f}-{gps['lon']:.4f}"
