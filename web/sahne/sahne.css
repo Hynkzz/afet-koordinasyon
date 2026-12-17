@@ -1,0 +1,3 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1f22; font: 13px system-ui, sans-serif; color: #e4e6e8; }
+#tuval { display: block; width: 100%; height: 100%; }
+#bilgi { position: fixed; left: 12px; top: 12px; background: #24282cdd; border: 1px solid #3a3f44; padding: 8px 10px; }
