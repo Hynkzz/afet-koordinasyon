@@ -6,18 +6,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 const DUNYA_YARICAP_M = 6371000;
 // Direk yerlesim analizinin (data/direk_yerlesim.geojson) 100 m'lik aday izgarasindan 200 m arali 3x3.
 // Gercek 30 direklik yerlesimden sik: menziller ortusur, ayni bina birden fazla direkten gorulur.
-// direk programi her direk icin ayni lat/lon ile calistirilmali; panorama hizalamasi buna dayanir.
-export const DIREKLER = [
-  { ad: "direk1", lat: 39.8230145, lon: 34.8067137 },
-  { ad: "direk2", lat: 39.8230145, lon: 34.8090527 },
-  { ad: "direk3", lat: 39.8230145, lon: 34.8113917 },
-  { ad: "direk4", lat: 39.8212179, lon: 34.8067137 },
-  { ad: "direk5", lat: 39.8212179, lon: 34.8090527 },
-  { ad: "direk6", lat: 39.8212179, lon: 34.8113917 },
-  { ad: "direk7", lat: 39.8194212, lon: 34.8067137 },
-  { ad: "direk8", lat: 39.8194212, lon: 34.8090527 },
-  { ad: "direk9", lat: 39.8194212, lon: 34.8113917 },
-];
+// scripts/stant.py --sahne direk programlarini ayni dosyadan baslatir; panorama hizalamasi buna dayanir.
+export const DIREKLER = await (await fetch(new URL("./direkler.json", import.meta.url))).json();
 export const DIREK_YUKSEKLIK = 25.0;
 const MERKEZ = DIREKLER[4];
 // Direk menzili 250 m; kenardaki binalar da arka plan olarak gorunsun diye biraz fazlasi cizilir.

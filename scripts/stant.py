@@ -1,11 +1,13 @@
 """Stant demosu: sunucuyu mesh simülatörüyle ağa açık başlatır, varsa kamera benzetimini de.
 
 Kullanım: .venv/bin/python scripts/stant.py          (Windows: .venv\\Scripts\\python scripts\\stant.py)
+3D sahne: .venv/bin/python scripts/stant.py --sahne  (9 direk ve drone tespiti; tarayıcıda /sahne/ açık kalmalı)
 Durdurmak: Ctrl+C
 """
 
 import argparse
 import base64
+import json
 import os
 import subprocess
 import sys
@@ -18,6 +20,9 @@ KOK = Path(__file__).resolve().parents[1]
 VIDEO = KOK / "data" / "gercek" / "video" / "hatay-uk-isar.webm"
 YOLO_PYTHON = Path.home() / "afet-yolo" / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 MODEL = Path.home() / "afet-yolo" / "modeller" / "yolo11n.pt"   # yer seviyesi video için hazır model (README)
+# İnsan + duman + alev tek model; yoksa direkler yalnız yıkım arar.
+YANGIN_MODEL = Path.home() / "afet-yolo" / "modeller" / "birlesik-yolo11n.pt"
+DIREKLER = KOK / "web" / "sahne" / "direkler.json"
 # Koordinasyon merkezinin yanı (mesh/yerlesim.py --merkez); portal en yakın toplanma alanlarını buna göre sıralar.
 STANT_KONUMU = "39.8195,34.808"
 
@@ -42,10 +47,27 @@ def bekle(adres, sure_s=30):
     return False
 
 
+def sahne_surecleri(panel, ortam):
+    surecler = []
+    yangin = ["--yangin-model", str(YANGIN_MODEL)] if YANGIN_MODEL.exists() else []
+    if not yangin:
+        print("Yangın modeli yok, direkler yalnız yıkım arar: " + str(YANGIN_MODEL))
+    for d in json.loads(DIREKLER.read_text(encoding="utf-8")):
+        surecler.append(subprocess.Popen([str(YOLO_PYTHON), "-m", "direk", "--kaynak", "sahne", "--sunucu", panel,
+                                          "--ad", d["ad"], "--lat", str(d["lat"]), "--lon", str(d["lon"]), "--kare",
+                                          *yangin], cwd=KOK, env=ortam))
+    # Drone görüntüsünde insanlar küçük; 1280 çözünürlükte hazır model 0,7-0,9 güvenle buldu.
+    surecler.append(subprocess.Popen([str(YOLO_PYTHON), "-m", "kamera", "--model", str(MODEL), "--kaynak",
+                                      "sahne:drone", "--sunucu", panel, "--kare", "--imgsz", "1280", "--esik", "0.4"],
+                                     cwd=KOK, env=ortam))
+    return surecler
+
+
 def main():
     ayrac = argparse.ArgumentParser(description="Stant demosu")
     ayrac.add_argument("--port", type=int, default=8000)
     ayrac.add_argument("--kamerasiz", action="store_true", help="kamera benzetimini başlatma")
+    ayrac.add_argument("--sahne", action="store_true", help="video yerine 3D sahnenin direk ve drone görüntüsünü işle")
     args = ayrac.parse_args()
 
     anahtar_hazirla()
@@ -57,14 +79,20 @@ def main():
         if not bekle(panel):
             print("Sunucu 30 sn içinde açılmadı")
             return 1
-        eksik = [str(y) for y in (YOLO_PYTHON, MODEL, VIDEO) if not y.exists()]
+        # 3D sahnede video yerine sahnenin kendi görüntüsü işlenir.
+        gerekli = (YOLO_PYTHON, MODEL) if args.sahne else (YOLO_PYTHON, MODEL, VIDEO)
+        eksik = [str(y) for y in gerekli if not y.exists()]
         if not args.kamerasiz and eksik:
             print("Kamera benzetimi atlandı, eksik: " + ", ".join(eksik) + " (README: Kamera benzetimi)")
+        elif args.sahne:
+            surecler += sahne_surecleri(panel, ortam)
         elif not args.kamerasiz:
             surecler.append(subprocess.Popen([str(YOLO_PYTHON), "-m", "kamera", "--model", str(MODEL),
                                               "--kaynak", str(VIDEO), "--sunucu", panel, "--kare", "--dongu"],
                                              cwd=KOK, env=ortam))
         webbrowser.open(panel)
+        if args.sahne:
+            webbrowser.open(panel + "/sahne/")
         print(f"\nPanel: {panel}\nTelefonlar: aynı Wi-Fi'a bağlanıp paneldeki Portal QR kodunu okutun.\n"
               "Sabit akış için panelde senaryo seçip Senaryoyu başlat. Durdurmak: Ctrl+C\n")
         surecler[0].wait()

@@ -28,7 +28,8 @@ const golgeleyici = {
 
 export function kur(ortak) {
   const { renderer, sahne } = ortak;
-  const kupHedef = new THREE.WebGLCubeRenderTarget(1536);
+  // 2048 piksel genislik 360 derece: yuz basina 90 derece icin 512 yeterdi, kenar yumusasin diye iki kati.
+  const kupHedef = new THREE.WebGLCubeRenderTarget(1024);
   const kupKamera = new THREE.CubeCamera(0.5, 2000, kupHedef);
 
   const malzeme = new THREE.ShaderMaterial({ ...golgeleyici, uniforms: THREE.UniformsUtils.clone(golgeleyici.uniforms) });
@@ -41,12 +42,15 @@ export function kur(ortak) {
   hedefRenk.texture.colorSpace = THREE.SRGBColorSpace;
   const hedefEtiket = new THREE.WebGLRenderTarget(GENISLIK, YUKSEKLIK);
   const piksel = new Uint8Array(GENISLIK * YUKSEKLIK * 4);
-  const tuval = new OffscreenCanvas(GENISLIK, YUKSEKLIK);
+  const tuval = Object.assign(document.createElement("canvas"), { width: GENISLIK, height: YUKSEKLIK });
   const baglam = tuval.getContext("2d");
 
   function ciz(direk, hedef = hedefRenk) {
     kupKamera.position.set(direk.x, DIREK_YUKSEKLIK, direk.z);
+    // Gunes golgesi kameradan bagimsiz; ana cizimdeki golge haritasi kullanilir, 6 yuz icin yeniden cizilmez.
+    renderer.shadowMap.autoUpdate = false;
     kupKamera.update(renderer, sahne);
+    renderer.shadowMap.autoUpdate = true;
     const onceki = renderer.getRenderTarget();
     renderer.setRenderTarget(hedef);
     renderer.render(duzSahne, duzKamera);
@@ -65,12 +69,7 @@ export function kur(ortak) {
     if (kendi) kendi.visible = false;
     ciz(direk);
     if (kendi) kendi.visible = true;
-    const blob = await tuval.convertToBlob({ type: "image/jpeg", quality: 0.92 });
-    const jpeg = await new Promise((tamam) => {
-      const okuyucu = new FileReader();
-      okuyucu.onload = () => tamam(okuyucu.result.split(",")[1]);
-      okuyucu.readAsDataURL(blob);
-    });
+    const jpeg = tuval.toDataURL("image/jpeg", 0.92).split(",")[1];
     await fetch("/api/sahne/kare/" + direk.ad, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jpeg, poz: { lat: direk.lat, lon: direk.lon, yukseklik_m: DIREK_YUKSEKLIK } }),
