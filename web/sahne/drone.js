@@ -287,6 +287,8 @@ export async function kur(ortak) {
   const droneGrubu = new THREE.Group();
   droneGrubu.position.set(BASLANGIC_POZ.x, BASLANGIC_POZ.y, BASLANGIC_POZ.z);
   droneGrubu.add(govde);
+  // Olcum betikleri drone'u dogrudan bir noktaya koyabilsin diye disari acik.
+  ortak.droneGrubu = droneGrubu;
 
   // Gimbal govde egiminden bagimsiz tutulur; kamera yalnizca yon ve gimbal acisiyla doner.
   const gimbalGrubu = new THREE.Group();
