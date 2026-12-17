@@ -197,7 +197,7 @@ ile gönderilir. `hasarli` ve `yikik` kuyrukta vaka açar (`yikik` öncelik 1,
 | Alan | Tür | Zorunlu | Açıklama |
 |---|---|---|---|
 | `bina_id` | metin | evet | `bina.schema.json` içindeki `id` |
-| `durum` | `"hasarli"` / `"yikik"` / `"normal"` | evet | |
+| `durum` | `"hasarli"` / `"yikik"` / `"yangin"` / `"normal"` | evet | `yangin` yangin bildirir, yapisal hasari degistirmez |
 | `guven` | sayı, 0–1 | evet | Hasar sınıfının güven skoru |
 | `gorunurluk` | sayı, 0–1 | evet | Binanın kameradan görünen oranı |
 | `kaynak` | metin | evet | Olayı üreten cihaz, ör. `direk1` |

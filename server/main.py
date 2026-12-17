@@ -154,6 +154,12 @@ kanallar = Kanallar()
 _sahne_kareler: dict[str, dict] = {}
 # Sarsinti sirasinda direk kareleri islenmez; kamera sallanirken her bina degismis gorunur.
 _sarsinti_durum: dict = {"sarsinti": False, "zaman": None}
+# Kamera basina son kare zamani ve bina bazinda bildirilen durumlar; panel ozeti icin bellekte tutulur.
+_kameralar: dict[str, dict] = {}
+
+
+def kamera_al(ad: str) -> dict:
+    return _kameralar.setdefault(ad, {"binalar": {}, "son_kare": None})
 
 
 @asynccontextmanager
@@ -319,7 +325,9 @@ async def ws_ucu(ws: WebSocket):
 @app.post("/api/kamera/kare")
 async def kamera_karesi(kare: KameraKaresi) -> dict:
     # Yalnizca canli goruntu: kaydedilmez, son_yayinlar'a girmez; olaylar ayri /api/olay ile gelir.
-    await yayinci.yayinla("kare", kare.model_dump() | {"zaman": datetime.now().astimezone().isoformat()})
+    zaman = datetime.now().astimezone().isoformat()
+    kamera_al(kare.kaynak)["son_kare"] = zaman
+    await yayinci.yayinla("kare", kare.model_dump() | {"zaman": zaman})
     return {"tamam": True}
 
 
@@ -441,11 +449,54 @@ async def bina_al(olay: BinaOlayi) -> dict:
     merkez = {"lat": sum(k[1] for k in kose) / len(kose), "lon": sum(k[0] for k in kose) / len(kose)}
     p = bina.properties
     veri = olay.model_dump(mode="json") | {"adres": p.adres, "ad": p.ad, "yukseklik_m": p.yukseklik_m, "merkez": merkez}
+    kamera = kamera_al(olay.kaynak)
+    if olay.durum == "normal":
+        kamera["binalar"].pop(olay.bina_id, None)
+    else:
+        bina_durum = kamera["binalar"].setdefault(olay.bina_id, {"durum": None, "yangin": False})
+        if olay.durum == "yangin":
+            bina_durum["yangin"] = True
+        else:
+            bina_durum["durum"] = olay.durum
     if olay.durum != "normal":
         # Yikik en acil; ayni binanin tekrar gelen olayi ayni vakayi gunceller, durumu korunur.
-        await vaka_kaydet(f"bina-{olay.bina_id}", "bina", 1 if olay.durum == "yikik" else 2, veri)
+        id = f"bina-{olay.bina_id}"
+        eski = vakalar.getir(id)
+        eski_veri = eski["veri"] if eski else {}
+        if eski:
+            veri = eski_veri | veri
+        gorenler = sorted(set(eski_veri.get("gorenler", [])) | {olay.kaynak})
+        onceki_durum = eski_veri.get("durum")
+        yangin = bool(eski_veri.get("yangin")) or olay.durum == "yangin"
+        if olay.durum == "yikik":
+            durum = "yikik"
+        elif olay.durum == "hasarli":
+            durum = "yikik" if onceki_durum == "yikik" else "hasarli"
+        else:
+            durum = onceki_durum if onceki_durum in ("yikik", "hasarli") else "yangin"
+        veri["gorenler"] = gorenler
+        veri["yangin"] = yangin
+        veri["durum"] = durum
+        await vaka_kaydet(id, "bina", 1 if durum == "yikik" or yangin else 2, veri)
     await yayinci.yayinla("bina", veri)
     return veri
+
+
+@app.get("/api/kameralar")
+async def kameralar() -> dict:
+    liste = []
+    for ad, kamera in _kameralar.items():
+        yikik = hasarli = yangin = 0
+        for durum in kamera["binalar"].values():
+            if durum["durum"] == "yikik":
+                yikik += 1
+            elif durum["durum"] == "hasarli":
+                hasarli += 1
+            if durum["yangin"]:
+                yangin += 1
+        liste.append({"ad": ad, "yikik": yikik, "hasarli": hasarli, "yangin": yangin, "son_kare": kamera["son_kare"]})
+    liste.sort(key=lambda k: (-(k["yikik"] + k["hasarli"] + k["yangin"]), k["ad"]))
+    return {"kameralar": liste}
 
 
 @app.post("/api/mesaj")
@@ -517,18 +568,24 @@ async def senaryo_kanal(ad: str, acik: bool):
 
 # Yalnizca benzetim: sanal direk kamerasi goruntuyu buna gore uretir. Panel ve tespit bunu okumaz.
 sim_yikik: set[str] = set()
+sim_yangin: set[str] = set()
 
 
 async def senaryo_bina(bina_id: str, durum: str):
     if durum == "yikik":
         sim_yikik.add(bina_id)
+    elif durum == "yangin":
+        sim_yangin.add(bina_id)
+    elif durum == "normal":
+        sim_yikik.discard(bina_id)
+        sim_yangin.discard(bina_id)
     else:
         sim_yikik.discard(bina_id)
 
 
 @app.get("/api/sim/binalar")
 async def sim_binalar() -> dict:
-    return {"yikik": sorted(sim_yikik)}
+    return {"yikik": sorted(sim_yikik), "yangin": sorted(sim_yangin)}
 
 
 def kaynagi_sustur(sessiz: bool):
@@ -561,6 +618,8 @@ async def senaryo_baslat(istek: SenaryoIstek) -> dict:
         portal.asilsiz_cihaz.clear()
         yayinci.son_yayinlar.clear()
         sim_yikik.clear()
+        sim_yangin.clear()
+        _kameralar.clear()
         yayinci.gecmis.clear()
         birlestirici._son.clear()
         log.info("Kuyruk ve portal kayitlari temizlendi")

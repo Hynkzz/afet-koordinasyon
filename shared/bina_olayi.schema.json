@@ -8,7 +8,7 @@
   "required": ["bina_id", "durum", "guven", "gorunurluk", "kaynak", "zaman"],
   "properties": {
     "bina_id": { "description": "bina.schema.json'daki properties.id ile ayni.", "type": "string", "minLength": 1, "maxLength": 64 },
-    "durum": { "description": "\"hasarli\" ve \"yikik\" kuyrukta vaka acar; \"normal\" yalnizca rengi sifirlar.", "enum": ["hasarli", "yikik", "normal"] },
+    "durum": { "description": "\"hasarli\", \"yikik\" ve \"yangin\" kuyrukta vaka acar; \"normal\" yalnizca rengi sifirlar.", "enum": ["hasarli", "yikik", "yangin", "normal"] },
     "guven": { "description": "Hasar sinifinin guven skoru.", "type": "number", "minimum": 0, "maximum": 1 },
     "gorunurluk": { "description": "Binanin kameradan gorunen orani.", "type": "number", "minimum": 0, "maximum": 1 },
     "kaynak": { "description": "Olayi ureten cihaz, or. \"direk1\".", "type": "string", "minLength": 1, "maxLength": 32 },
