@@ -21,7 +21,7 @@ from server import senaryo as senaryo_modulu
 from server.crypto import GecersizPaket, Sifreleyici, dugum_sayaci, psk_oku
 from server.db import Vakalar
 from server.kanal import KANALLAR, Kanallar
-from server.models import BinaOlayi, Binalar, Dugumler, DurumIstek, KameraKaresi, KanalIstek, SenaryoIstek, Mesaj, MesajIstek, Olay, Paket, Siginaklar, Sinyal, Taslak
+from server.models import BinaOlayi, Binalar, Dugumler, DurumIstek, KameraKaresi, KanalIstek, SahneKaresi, SenaryoIstek, Mesaj, MesajIstek, Olay, Paket, Siginaklar, Sinyal, Taslak
 
 KOK = Path(__file__).resolve().parent.parent
 
@@ -113,6 +113,7 @@ class OlayBirlestirici:
 
     Sure son gorulmeden itibaren sayilir; kamerada duran bir kisi her karede
     tespit edilse de tek olay olarak kalir.
+    GPS'li kaynaklarda konum da anahtardadir; farkli yerdeki tespitler ayrı sayılır.
     """
 
     def __init__(self, sure: float = BIRLESTIRME_SURESI, saat=time.monotonic):
@@ -120,9 +121,15 @@ class OlayBirlestirici:
         self.saat = saat
         self._son: dict[str, tuple[float, dict]] = {}
 
+    def _anahtar(self, olay: Olay) -> str:
+        if olay.gps:
+            return f"{olay.kaynak}-{olay.etiket}-{olay.gps.lat:.4f}-{olay.gps.lon:.4f}"
+        return f"{olay.kaynak}-{olay.etiket}"
+
     def ekle(self, olay: Olay) -> dict:
         simdi = self.saat()
-        onceki = self._son.get(olay.etiket)
+        anahtar = self._anahtar(olay)
+        onceki = self._son.get(anahtar)
         if onceki and simdi - onceki[0] <= self.sure:
             kayit = onceki[1]
             kayit["adet"] += 1
@@ -132,7 +139,7 @@ class OlayBirlestirici:
                 kayit["kutu"] = olay.kutu.model_dump()
         else:
             kayit = olay.model_dump(mode="json", exclude_none=True) | {"adet": 1}
-        self._son[olay.etiket] = (simdi, kayit)
+        self._son[anahtar] = (simdi, kayit)
         return kayit
 
 
@@ -142,6 +149,11 @@ birlestirici = OlayBirlestirici()
 merkez_sayac = itertools.count(time.time_ns() // 1_000_000)
 portal_sayac = itertools.count(time.time_ns() // 1_000_000)
 kanallar = Kanallar()
+
+# Sahne kare deposu: kaynak -> {jpeg, poz, zaman, no}
+_sahne_kareler: dict[str, dict] = {}
+# Sarsinti durumu
+_sarsinti_durum: dict = {"sarsinti": False, "zaman": None}
 
 
 @asynccontextmanager
@@ -244,7 +256,12 @@ async def olay_isle(olay: Olay) -> dict:
 async def olay_vakasi(kayit: dict):
     # Ayni sensorun ayni etiketi, vaka kurtarilana kadar tek vakada toplanir; yoksa her vurus
     # serisi yeni bir vaka acar ve portaldan gelen SOS kuyrukta asagida kalir.
-    anahtar = f"{kayit['kaynak']}-{kayit['etiket']}"
+    # GPS varsa konuma gore ayri vaka (yaklasik 11 m ızgara).
+    gps = kayit.get("gps")
+    if gps:
+        anahtar = f"{kayit['kaynak']}-{kayit['etiket']}-{gps['lat']:.4f}-{gps['lon']:.4f}"
+    else:
+        anahtar = f"{kayit['kaynak']}-{kayit['etiket']}"
     acik = vakalar.acik_olay_vakasi(anahtar)
     if acik:
         id, veri = acik["id"], acik["veri"]
@@ -301,6 +318,36 @@ async def kamera_karesi(kare: KameraKaresi) -> dict:
     # Yalnizca canli goruntu: kaydedilmez, son_yayinlar'a girmez; olaylar ayri /api/olay ile gelir.
     await yayinci.yayinla("kare", kare.model_dump() | {"zaman": datetime.now().astimezone().isoformat()})
     return {"tamam": True}
+
+
+@app.post("/api/sahne/kare/{kaynak}")
+async def sahne_kare_kaydet(kaynak: str, kare: SahneKaresi) -> dict:
+    onceki = _sahne_kareler.get(kaynak)
+    no = (onceki["no"] + 1) if onceki else 1
+    veri = {"jpeg": kare.jpeg, "poz": kare.poz, "zaman": datetime.now().astimezone().isoformat(), "no": no}
+    _sahne_kareler[kaynak] = veri
+    return {"no": no}
+
+
+@app.get("/api/sahne/kare/{kaynak}")
+async def sahne_kare_al(kaynak: str) -> dict:
+    veri = _sahne_kareler.get(kaynak)
+    if not veri:
+        raise HTTPException(404, "kare yok")
+    return veri
+
+
+@app.post("/api/sahne/durum")
+async def sahne_durum_ayarla(govde: dict) -> dict:
+    sarsinti = bool(govde.get("sarsinti", False))
+    _sarsinti_durum["sarsinti"] = sarsinti
+    _sarsinti_durum["zaman"] = datetime.now().astimezone().isoformat()
+    return _sarsinti_durum
+
+
+@app.get("/api/sahne/durum")
+async def sahne_durum_al() -> dict:
+    return _sarsinti_durum
 
 
 @app.get("/api/kuyruk")

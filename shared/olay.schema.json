@@ -23,6 +23,16 @@
         "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
       }
+    },
+    "gps": {
+      "description": "Drone gibi konumu bilinen kaynakta tespit edilen yerin konumu.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lat", "lon"],
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
     }
   },
   "allOf": [
@@ -46,6 +56,14 @@
       "etiket": "vurus",
       "guven": 0.64,
       "zaman": "2026-10-29T14:03:15.020+03:00"
+    },
+    {
+      "olay_id": "drone1-000001",
+      "kaynak": "kamera",
+      "etiket": "insan",
+      "guven": 0.91,
+      "zaman": "2026-10-29T14:05:00+03:00",
+      "gps": { "lat": 39.8195, "lon": 34.8080 }
     }
   ]
 }

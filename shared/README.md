@@ -31,6 +31,7 @@ Genel kurallar:
 | `guven` | sayı, 0–1 | evet | Modelin güven skoru |
 | `zaman` | ISO 8601 | evet | Tespit anı |
 | `kutu` | `{x, y, w, h}` | hayır | Sadece `insan` için. Değerler görüntü boyutuna oranlı (0–1), `x, y` sol üst köşe. Vuruş olayında gönderilmez. |
+| `gps` | `{lat, lon}` | hayır | Drone gibi konumu bilinen kaynakta tespit edilen yerin konumu |
 
 Kutu oranlı, çünkü panel görüntüyü farklı boyutta çizebilir. YOLO'da
 `xywhn` çıktısı merkez noktası verir; sol üst köşe için `x - w/2`, `y - h/2` alın.
