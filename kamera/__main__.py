@@ -24,6 +24,7 @@ import numpy as np
 from ultralytics import YOLO
 
 from kamera.izdusum import yer_noktasi
+from kamera.siniflar import sinif_sec
 
 INSAN = 0
 KARE_GENISLIK = 640
@@ -36,10 +37,12 @@ def gonder(sunucu: str, yol: str, veri: dict):
     urllib.request.urlopen(istek, timeout=2).read()
 
 
-def kutular(sonuc) -> list[dict]:
+def kutular(sonuc, adlar: dict[int, str]) -> list[dict]:
     # YOLO merkez verir, sema sol ust kose ister.
-    return [{"x": max(x - w / 2, 0), "y": max(y - h / 2, 0), "w": w, "h": h, "guven": round(float(g), 3)}
-            for (x, y, w, h), g in zip(sonuc.boxes.xywhn.tolist(), sonuc.boxes.conf.tolist())]
+    return [{"x": max(x - w / 2, 0), "y": max(y - h / 2, 0), "w": w, "h": h, "guven": round(float(g), 3),
+             "etiket": adlar[int(c)]}
+            for (x, y, w, h), g, c in zip(sonuc.boxes.xywhn.tolist(), sonuc.boxes.conf.tolist(),
+                                          sonuc.boxes.cls.tolist())]
 
 
 def kare_jpeg(kare) -> str:
@@ -85,16 +88,22 @@ def main():
     ayrac.add_argument("--dongu", action="store_true", help="video bitince basa don")
     ayrac.add_argument("--olc", type=int, default=0, help="bu kadar kare isleyip FPS yazdir, gonderme")
     ayrac.add_argument("--imgsz", type=int, default=640, help="model girdi cozunurlugu; sahne:drone icin 1280 onerilir")
+    ayrac.add_argument("--siniflar", default="insan", help="virgulle ayrilmis sinif adlari (ornek: insan,duman,alev)")
+    ayrac.add_argument("--ad", help="panelde gorunecek kaynak adi; verilmezse kaynaktan turetilir")
     secim = ayrac.parse_args()
 
     model = YOLO(secim.model)
+    try:
+        siniflar = sinif_sec(secim.siniflar, model.names)
+    except ValueError as hata:
+        raise SystemExit(str(hata))
 
     sahne_mod = secim.kaynak.startswith("sahne:")
     if sahne_mod:
         if not secim.sunucu:
             raise SystemExit("sahne kaynagi icin --sunucu zorunlu")
         sahne_isim = secim.kaynak.removeprefix("sahne:")
-        ad = f"sahne:{sahne_isim}"
+        ad = secim.ad or f"sahne:{sahne_isim}"
         son_kare_no = -1
         sureler, son_olay, son_kare = [], 0.0, 0.0
         kare_sayaci = 0
@@ -110,7 +119,7 @@ def main():
                 continue
             son_kare_no = kare_no
 
-            sonuc = model(kare, classes=[INSAN], conf=secim.esik, imgsz=secim.imgsz, verbose=False)[0]
+            sonuc = model(kare, classes=siniflar, conf=secim.esik, imgsz=secim.imgsz, verbose=False)[0]
             sureler.append(sum(sonuc.speed.values()))
             kare_sayaci += 1
 
@@ -120,7 +129,7 @@ def main():
                 continue
 
             simdi = time.monotonic()
-            ks = kutular(sonuc)
+            ks = kutular(sonuc, model.names)
 
             if secim.sunucu and secim.kare and simdi - son_kare >= KARE_ARALIK_SN:
                 gonder(secim.sunucu, "/api/kamera/kare", {"jpeg": kare_jpeg(kare), "kutular": ks, "kaynak": ad})
@@ -128,16 +137,19 @@ def main():
 
             # Drone karesinde her insan ayri yerde olabilir; her kutu kendi konumuyla gider,
             # sunucu ayni yerdekileri tek vakada toplar.
-            if secim.sunucu and len(sonuc.boxes) and simdi - son_olay >= secim.aralik:
-                for i, kutu in enumerate(ks):
+            if secim.sunucu and simdi - son_olay >= secim.aralik:
+                insanlar = [k for k in ks if k["etiket"] == "insan"]
+                for i, kutu in enumerate(insanlar):
                     guven = kutu.pop("guven")
+                    kutu.pop("etiket")
                     yer = yer_noktasi(poz, kutu["x"] + kutu["w"] / 2, kutu["y"] + kutu["h"])
                     gonder(secim.sunucu, "/api/olay", {
                         "olay_id": f"{sahne_isim}-{kare_no}-{i}", "kaynak": "kamera", "etiket": "insan",
                         "guven": guven, "zaman": datetime.now().astimezone().isoformat(), "kutu": kutu,
                         "gps": {"lat": yer[0], "lon": yer[1]} if yer else None,
                     })
-                son_olay = simdi
+                if insanlar:
+                    son_olay = simdi
 
             time.sleep(max(0.0, secim.aralik - (time.monotonic() - basla)))
 
@@ -156,7 +168,9 @@ def main():
     # Video dosyasi kamera gibi davransin: kendi hizinda oynatilir, model hizinda degil.
     kare_suresi = 1 / (cap.get(cv2.CAP_PROP_FPS) or 25) if dosya and not secim.olc else 0
     # Adreste parola olabilir (rtsp://kullanici:parola@...); panele yalnizca sunucu adi gider.
-    if dosya:
+    if secim.ad:
+        ad = secim.ad
+    elif dosya:
         ad = Path(secim.kaynak).name
     elif secim.kaynak.isdigit():
         ad = f"kamera {secim.kaynak}"
@@ -172,7 +186,7 @@ def main():
                 cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
                 continue
             break
-        sonuc = model(kare, classes=[INSAN], conf=secim.esik, imgsz=secim.imgsz, verbose=False)[0]
+        sonuc = model(kare, classes=siniflar, conf=secim.esik, imgsz=secim.imgsz, verbose=False)[0]
         # Ultralytics kare basina on isleme + cikarim + son isleme suresini ms olarak verir.
         sureler.append(sum(sonuc.speed.values()))
         kare_no += 1
@@ -182,12 +196,15 @@ def main():
             continue
 
         simdi = time.monotonic()
+        ks = kutular(sonuc, model.names)
         if secim.sunucu and secim.kare and simdi - son_kare >= KARE_ARALIK_SN:
-            gonder(secim.sunucu, "/api/kamera/kare", {"jpeg": kare_jpeg(kare), "kutular": kutular(sonuc), "kaynak": ad})
+            gonder(secim.sunucu, "/api/kamera/kare", {"jpeg": kare_jpeg(kare), "kutular": ks, "kaynak": ad})
             son_kare = simdi
         # Sunucu ayni etiketi 3 sn icinde birlestirir; her karede degil araliklarla gondermek yeterli.
-        if secim.sunucu and len(sonuc.boxes) and simdi - son_olay >= secim.aralik:
-            en_iyi = max(kutular(sonuc), key=lambda k: k["guven"])
+        insanlar = [k for k in ks if k["etiket"] == "insan"]
+        if secim.sunucu and insanlar and simdi - son_olay >= secim.aralik:
+            en_iyi = max(insanlar, key=lambda k: k["guven"])
+            en_iyi.pop("etiket")
             gonder(secim.sunucu, "/api/olay", {
                 "olay_id": f"kam1-{kare_no}", "kaynak": "kamera", "etiket": "insan", "guven": en_iyi.pop("guven"),
                 "zaman": datetime.now().astimezone().isoformat(), "kutu": en_iyi,
