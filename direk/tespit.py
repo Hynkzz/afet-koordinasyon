@@ -28,14 +28,19 @@ class Kurulum:
     binalar: list[dict]  # sira basina: kimlik, piksel, tam_piksel, gorunurluk, kutu (oranli x, y, w, h)
 
 
-def kur(direk: Direk, binalar_geojson: dict, referans_kare: int = 5, tohum: int = 0) -> Kurulum:
+def kur(direk: Direk, binalar_geojson: dict, referans_kare: int = 5, tohum: int = 0,
+        referans: np.ndarray | None = None) -> Kurulum:
     liste = prizmalar(binalar_geojson, direk)
     gorus = gor(direk, liste)
-    rng = np.random.default_rng(tohum)
-    # Referans birkac karenin ortalamasi: tek karenin gurultusu esige yazilmasin.
-    referans = np.mean([uret(gorus, isik=rng.uniform(0.9, 1.1), tohum=tohum + i)
-                        for i in range(referans_kare)], axis=0)
     yuk, gen = gorus.etiket.shape
+    if referans is not None:
+        if referans.shape != (yuk, gen, 3):
+            raise ValueError("referans boyutu etiket haritasi ile uyusmuyor")
+    else:
+        rng = np.random.default_rng(tohum)
+        # Referans birkac karenin ortalamasi: tek karenin gurultusu esige yazilmasin.
+        referans = np.mean([uret(gorus, isik=rng.uniform(0.9, 1.1), tohum=tohum + i)
+                            for i in range(referans_kare)], axis=0)
     bilgiler = []
     for sira, p in enumerate(liste):
         alan = gorus.etiket == sira
