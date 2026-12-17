@@ -20,6 +20,11 @@ VIDEOLAR = [
     ("hatay-ukrayna.webm", "Emergency Service of Ukraine conducts search and rescue work in Hatay Province (2023-02-16) 01.webm"),
     ("enkaz-kurtarma.webm", "International rescue effort collapsed building.webm"),
     ("iskenderun-yikim.webm", "İskenderun'da Deprem Nedeniyle Yıkım.webm"),
+    # Yangin tespiti icin: gercek bina yangini; etiket yok, modelin kac karede alev buldugu sayilir.
+    ("iskenderun-liman-yangin.webm", "Depremden Sonra İskenderun Limanında Yangın.webm"),
+    ("taipo-apartman-yangin.webm", "2025 Tai Po apartment fire footage.webm"),
+    ("harkiv-apartman-yangin.webm", "Fire at 531 microraion in Kharkiv after Russian shelling 03.03.2022 by Kharkivian 01.webm"),
+    ("yogyakarta-ev-yangin.webm", "House fire on Jlagran Street, Yogyakarta.webm"),
 ]
 API = "https://commons.wikimedia.org/w/api.php"
 BASLIK = {"User-Agent": "afet-projesi (universite projesi)"}
