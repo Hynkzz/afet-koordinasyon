@@ -468,6 +468,12 @@ async def bina_al(olay: BinaOlayi) -> dict:
         gorenler = sorted(set(eski_veri.get("gorenler", [])) | {olay.kaynak})
         onceki_durum = eski_veri.get("durum")
         yangin = bool(eski_veri.get("yangin")) or olay.durum == "yangin"
+        yangin_gorenler = set(eski_veri.get("yangin_gorenler", []))
+        if olay.durum == "yangin":
+            yangin_gorenler.add(olay.kaynak)
+        # Tek direkteki alev, kutunun alt kenari komsu binaya dusunce yanlis binaya baglanabiliyor;
+        # ikinci direk ayni binada gorene kadar yangin dogrulanmamis sayilir, vaka yine acilir.
+        dogrulandi = len(yangin_gorenler) >= 2
         if olay.durum == "yikik":
             durum = "yikik"
         elif olay.durum == "hasarli":
@@ -476,8 +482,10 @@ async def bina_al(olay: BinaOlayi) -> dict:
             durum = onceki_durum if onceki_durum in ("yikik", "hasarli") else "yangin"
         veri["gorenler"] = gorenler
         veri["yangin"] = yangin
+        veri["yangin_gorenler"] = sorted(yangin_gorenler)
+        veri["yangin_dogrulandi"] = dogrulandi
         veri["durum"] = durum
-        await vaka_kaydet(id, "bina", 1 if durum == "yikik" or yangin else 2, veri)
+        await vaka_kaydet(id, "bina", 1 if durum == "yikik" or dogrulandi else 2, veri)
     await yayinci.yayinla("bina", veri)
     return veri
 

@@ -352,8 +352,8 @@ function sayiYaz(x) {
 function binaStili(id) {
   // Renk durumu anlatir: yikik ve yanan kirmizi, hasarli turuncu, digerleri gri.
   const durum = binaDurumlari.get(id)?.durum;
-  if (durum === "yikik" || durum === "yangin" || binaDurumlari.get(id)?.yangin) return { color: renk.kritik, weight: 1, fillColor: renk.kritik, fillOpacity: 0.35 };
-  if (durum === "hasarli") return { color: renk.uyari, weight: 1, fillColor: renk.uyari, fillOpacity: 0.3 };
+  if (durum === "yikik" || binaDurumlari.get(id)?.yangin_dogrulandi) return { color: renk.kritik, weight: 1, fillColor: renk.kritik, fillOpacity: 0.35 };
+  if (durum === "hasarli" || binaDurumlari.get(id)?.yangin) return { color: renk.uyari, weight: 1, fillColor: renk.uyari, fillOpacity: 0.3 };
   return { color: renk.notr, weight: 1, fillColor: renk.notr, fillOpacity: 0.08 };
 }
 
@@ -688,8 +688,8 @@ function vakaOzeti(v) {
     if (v.veri.yangin) {
       ekle(" · ");
       const y = document.createElement("span");
-      y.className = "yangin";
-      y.textContent = "Yangın";
+      y.className = v.veri.yangin_dogrulandi ? "yangin" : "yangin-supheli";
+      y.textContent = v.veri.yangin_dogrulandi ? "Yangın" : "Yangın (doğrulanmadı)";
       parca.append(y);
     }
     return parca;

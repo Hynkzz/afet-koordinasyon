@@ -66,6 +66,19 @@ def test_yangin_yikigi_degistirmez(istemci):
     assert vaka["veri"]["gorenler"] == ["direk1", "direk2"]
 
 
+def test_tek_direkteki_yangin_dogrulanmamis(istemci):
+    id = bina_ids(istemci)[0]
+    istemci.post("/api/bina", json=olay(id, "yangin", "direk1"))
+    vaka = istemci.get("/api/kuyruk").json()["kuyruk"][0]
+    assert vaka["veri"]["yangin"] is True and vaka["veri"]["yangin_dogrulandi"] is False
+    assert vaka["oncelik"] == 2
+    istemci.post("/api/bina", json=olay(id, "yangin", "direk1"))
+    assert istemci.get("/api/kuyruk").json()["kuyruk"][0]["veri"]["yangin_dogrulandi"] is False
+    istemci.post("/api/bina", json=olay(id, "yangin", "direk2"))
+    vaka = istemci.get("/api/kuyruk").json()["kuyruk"][0]
+    assert vaka["veri"]["yangin_dogrulandi"] is True and vaka["oncelik"] == 1
+
+
 def test_kameralar_sayim_siralama_ve_normal_temizler(istemci):
     ids = bina_ids(istemci)
     istemci.post("/api/kamera/kare", json=kare("direkA"))
